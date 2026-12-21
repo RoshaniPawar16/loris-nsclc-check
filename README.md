@@ -12,6 +12,8 @@ A test only counts if the model has not seen the patients before, so I checked t
 
 Does this change the result? Barely. Training without the shared records moves the AUC on Vanguri from 0.765 to 0.761. I still left those records out of the next steps.
 
+The paper's text says both groups were treated at the same hospital (MSK), so shared patients are plausible. The paper describes its test data as unseen. I found no mention of shared patients in the paper, its reporting summary or its supplementary tables.
+
 ## Step 2: Does it beat a simpler model?
 
 TMB and PD-L1 are already used in clinics. If five inputs are worth collecting, they should do better than those two.
@@ -25,7 +27,7 @@ TMB and PD-L1 are already used in clinics. If five inputs are worth collecting, 
 | MSK1 | 74 (14) | 0.66 | 0.63 | +0.02 (-0.04 to +0.10) |
 | Vanguri, not in training | 121 (34) | 0.70 | 0.72 | -0.01 (-0.07 to +0.04) |
 
-**I found no clear gain from the three extra inputs.** The authors also report that their own two-input model was only slightly worse on most datasets.
+**I found no clear gain from the three extra inputs.** This agrees with the authors' own comparison (Extended Data Fig. 6d), where no difference was significant. They also report that the two-input model was worse at separating patients by survival, which I did not test.
 
 ## Step 3: So what is the score using?
 
@@ -46,6 +48,7 @@ I shuffled one input at a time and measured how much AUC was lost. A bigger loss
 - That the matching records are definitely the same people. The data are anonymised.
 - That the test sets are fully separate. Vanguri and MSK1 also share at least 32 records, and Shim and Ravi lack the values needed to check.
 - Anything about patients without a PD-L1 result. They are left out, as in the original model.
+- Whether the extra inputs help predict survival. I only looked at response.
 
 ## What I would do next
 
