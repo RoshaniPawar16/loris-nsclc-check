@@ -6,11 +6,11 @@ Paper: [Chang et al., *Nature Cancer* 2024](https://doi.org/10.1038/s43018-024-0
 
 ## Step 1: Are the test patients really new?
 
-A test only counts if the model has not seen the patients before, so I checked this first. Patient IDs are renumbered in the shared file, so I compared values instead: share of the genome altered, TMB, albumin and sex. Two records match if sex is the same, TMB is within 0.05, albumin within 0.1 and share of genome altered within 0.0002. Records with almost no genome alteration can't be matched this way, so the count is a minimum.
+A test only counts if the model has not seen the patients before, so I checked this first. Patient IDs are renumbered in the shared file, so I compared values instead: share of the genome altered, TMB, albumin and sex. I chose these because both files record them, and share of the genome altered is given to four decimal places, so two different patients rarely have the same value. Two records match if sex is the same, TMB is within 0.05, albumin within 0.1 and share of genome altered within 0.0002. Records with almost no genome alteration can't be matched this way, so the count is a minimum.
 
 **89 of the 246 records in the Vanguri test set match a training record.** Chance would give about 1. Survival time, which I did not use for matching, agrees within half a month in 55 of the 56 pairs that have it.
 
-Does this change the result? Barely. Training without the shared records moves the AUC on Vanguri from 0.765 to 0.761. LORIS does score higher on the shared records (0.85) than on the rest (0.70), but the two-input model shows the same gap (0.86 and 0.72). Since retraining changed so little, this looks more like a difference between the patients than memorising. I still left those records out of the next steps.
+Does this change the result? Barely. Training without the shared records moves the AUC on Vanguri from 0.765 to 0.761. (AUC is the chance that the score ranks a responder above a non-responder: 0.5 is guessing, 1 is perfect.) LORIS does score higher on the shared records (0.85) than on the rest (0.70), but the two-input model shows the same gap (0.86 and 0.72). Since retraining changed so little, this looks more like a difference between the patients than memorising. I still left those records out of the next steps.
 
 The paper's text says the training and Vanguri patients were treated at the same hospital (MSK), so shared patients are plausible. The paper describes its test data as unseen. I found no mention of shared patients in the paper, its reporting summary or its supplementary tables.
 
@@ -31,7 +31,7 @@ TMB and PD-L1 are already used in clinics. If five inputs are worth collecting, 
 
 ## Step 3: So what is the score using?
 
-I shuffled one input at a time and measured how much AUC was lost. A bigger loss means the score relies on that input more.
+I shuffled one input at a time and measured how much AUC was lost. Shuffling breaks the link between that input and the patient, so if the score gets no worse, it was not relying on it. A bigger loss means the score relies on that input more.
 
 | Test set | TMB | PD-L1 | Prior therapy | Albumin | NLR |
 |---|---|---|---|---|---|
