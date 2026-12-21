@@ -84,6 +84,10 @@ print(f"  AUC on Vanguri, published formula: {roc_auc_score(v_all.Response, lori
 
 # ---- Step 2. Does LORIS beat TMB and PD-L1 on their own? ----
 two_markers = train(ready(training), ["TMB", "PDL1_TPS(%)"])
+for name, d in [("in training", vanguri[in_training]), ("not in training", vanguri[~in_training])]:
+    d = ready(d)
+    print(f"Vanguri, {name}: LORIS {roc_auc_score(d.Response, loris(d)):.2f}, "
+          f"TMB + PD-L1 {roc_auc_score(d.Response, two_markers(d)):.2f} (n = {len(d)})")
 cohorts = {"Shim": shim, "Ravi": ravi, "MSK1": msk1, "Vanguri, not in training": vanguri[~in_training]}
 print("Step 2. AUC with 95% interval")
 rows = []

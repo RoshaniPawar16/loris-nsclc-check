@@ -1,6 +1,6 @@
 # Does the LORIS lung cancer score hold up on new patients?
 
-LORIS is a published score that predicts who will respond to immunotherapy. It uses five inputs for lung cancer: TMB (number of tumour mutations), PD-L1, prior therapy, albumin and NLR (a blood cell ratio). The paper describes six inputs. The sixth, age, has no weight in the published lung cancer formula, and got a weight of zero when I refitted the model. I chose it because it is simple, explainable, and the authors shared their code and data.
+LORIS is a published score that predicts who will respond to immunotherapy. It uses five inputs for lung cancer: TMB (number of tumour mutations), PD-L1, prior therapy, albumin and NLR (a blood cell ratio). The paper describes six inputs. The sixth, age, has no weight in the published lung cancer formula. I chose LORIS because it is simple, explainable, and the authors shared their code and data.
 
 Paper: [Chang et al., *Nature Cancer* 2024](https://doi.org/10.1038/s43018-024-00772-7). Code and data: [rootchang/LORIS](https://github.com/rootchang/LORIS).
 
@@ -10,9 +10,9 @@ A test only counts if the model has not seen the patients before, so I checked t
 
 **89 of the 246 records in the Vanguri test set match a training record.** Chance would give about 1. Survival time, which I did not use for matching, agrees within half a month in 55 of the 56 pairs that have it.
 
-Does this change the result? Barely. Training without the shared records moves the AUC on Vanguri from 0.765 to 0.761. I still left those records out of the next steps.
+Does this change the result? Barely. Training without the shared records moves the AUC on Vanguri from 0.765 to 0.761. LORIS does score higher on the shared records (0.85) than on the rest (0.70), but the two-input model shows the same gap (0.86 and 0.72). Since retraining changed so little, this looks more like a difference between the patients than memorising. I still left those records out of the next steps.
 
-The paper's text says both groups were treated at the same hospital (MSK), so shared patients are plausible. The paper describes its test data as unseen. I found no mention of shared patients in the paper, its reporting summary or its supplementary tables.
+The paper's text says the training and Vanguri patients were treated at the same hospital (MSK), so shared patients are plausible. The paper describes its test data as unseen. I found no mention of shared patients in the paper, its reporting summary or its supplementary tables.
 
 ## Step 2: Does it beat a simpler model?
 
