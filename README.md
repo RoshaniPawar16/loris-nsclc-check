@@ -1,0 +1,64 @@
+# Does the LORIS lung cancer score hold up on new patients?
+
+LORIS is a published score that predicts who will respond to immunotherapy. It uses five inputs for lung cancer: TMB (number of tumour mutations), PD-L1, prior therapy, albumin and NLR (a blood cell ratio). I chose it because it is simple, explainable, and the authors shared their code and data.
+
+Paper: [Chang et al., *Nature Cancer* 2024](https://doi.org/10.1038/s43018-024-00772-7). Code and data: [rootchang/LORIS](https://github.com/rootchang/LORIS).
+
+## Step 1: Are the test patients really new?
+
+A test only counts if the model has not seen the patients before, so I checked this first. Patient IDs are renumbered in the shared file, so I compared values instead: share of the genome altered, TMB, albumin and sex.
+
+**89 of the 246 records in the Vanguri test set match a training record.** Chance would give about 1. Survival time, which I did not use for matching, agrees within half a month in 55 of the 56 pairs that have it.
+
+Does this change the result? Barely. Training without the shared records moves the AUC on Vanguri from 0.765 to 0.761. I still left those records out of the next steps.
+
+## Step 2: Does it beat a simpler model?
+
+TMB and PD-L1 are already used in clinics. If five inputs are worth collecting, they should do better than those two.
+
+![AUC of LORIS and of TMB + PD-L1 in four test sets](figure.png)
+
+| Test set | Patients (responders) | LORIS | TMB + PD-L1 | Difference (95% interval) |
+|---|---|---|---|---|
+| Shim | 144 (45) | 0.69 | 0.72 | -0.03 (-0.07 to 0.00) |
+| Ravi | 193 (75) | 0.76 | 0.74 | +0.01 (-0.02 to +0.04) |
+| MSK1 | 74 (14) | 0.66 | 0.63 | +0.02 (-0.04 to +0.10) |
+| Vanguri, not in training | 121 (34) | 0.70 | 0.72 | -0.01 (-0.07 to +0.04) |
+
+**I found no clear gain from the three extra inputs.** The authors also report that their own two-input model was only slightly worse on most datasets.
+
+## Step 3: So what is the score using?
+
+I shuffled one input at a time and measured how much AUC was lost. A bigger loss means the score relies on that input more.
+
+| Test set | TMB | PD-L1 | Prior therapy | Albumin | NLR |
+|---|---|---|---|---|---|
+| Shim | 0.08 | 0.12 | 0.00 | -0.02 | 0.00 |
+| Ravi | 0.11 | 0.10 | 0.03 | not measured | not measured |
+| MSK1 | 0.04 | 0.07 | 0.03 | 0.00 | 0.00 |
+| Vanguri, not in training | 0.06 | 0.16 | 0.01 | 0.00 | 0.00 |
+
+**Mostly PD-L1 and TMB**, which fits Step 2.
+
+## What this does not show
+
+- That LORIS is wrong. The test sets are small, so a modest gain could be missed.
+- That the matching records are definitely the same people. The data are anonymised.
+- That the test sets are fully separate. Vanguri and MSK1 also share at least 32 records, and Shim and Ravi lack the values needed to check.
+- Anything about patients without a PD-L1 result. They are left out, as in the original model.
+
+## What I would do next
+
+Add tumour gene expression and ask the same question: does it improve on TMB and PD-L1, in patients the model has never seen?
+
+## Run it
+
+```bash
+git clone https://github.com/rootchang/LORIS.git
+pip install -r requirements.txt
+python check.py LORIS/02.Input/AllData.xlsx
+```
+
+This prints every number above. As a check, the published formula gives an AUC of 0.768 on all of Vanguri, and the paper reports 0.77.
+
+I used an AI assistant (Claude) to help write the code and this page.
