@@ -1,4 +1,8 @@
 LORIS/
 .venv/
 __pycache__/
+.DS_Store
 *_ESM.*
+nihms-*.pdf
+CLAUDE.md
+.claude/
