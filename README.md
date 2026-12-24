@@ -67,4 +67,8 @@ If the data file is not there, the script downloads LORIS at commit c608549 into
 
 This prints every number above and saves the same text to `results.txt`. As a check, the published formula gives an AUC of 0.768 on all of Vanguri, and the paper reports 0.77.
 
+## Licence
+
+Copyright (C) 2026 Roshani Pawar. This code is released under the GNU General Public License, version 3 (see `LICENSE`). LORIS, whose training procedure `check.py` repeats, is under the same licence.
+
 I used an AI assistant (Claude) to help write the code and this page.

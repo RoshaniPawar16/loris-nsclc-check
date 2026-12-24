@@ -10,6 +10,7 @@ commit below. It stops if the LORIS folder is at any other commit.
 """
 import builtins
 import hashlib
+import importlib.metadata
 import inspect
 import platform
 import subprocess
@@ -23,6 +24,7 @@ import pandas as pd
 import sklearn
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -42,7 +44,27 @@ def fetch_loris(data_file):
         sys.exit(f"{repo} is not the LORIS repository at commit {LORIS_COMMIT}. Remove it and run again.")
 
 
+DATA_SHA256 = "d7ad5c4aeb1033d9b36e520d63acfd8efdc5f6e3f5d52ae0f9abf0d6fe922218"
+
+
+def check_setup(data_file):
+    """Stop if an installed package differs from requirements.txt, or the data file is not the expected one."""
+    wrong = []
+    for line in (Path(__file__).parent / "requirements.txt").read_text().split():
+        package, wanted = line.split("==")
+        installed = importlib.metadata.version(package)
+        if installed != wanted:
+            wrong.append(f"{package} {installed} is installed, requirements.txt asks for {wanted}")
+    if wrong:
+        sys.exit("Package versions differ from requirements.txt, so the numbers may not reproduce:\n  "
+                 + "\n  ".join(wrong) + "\nRun: pip install -r requirements.txt")
+    found = hashlib.sha256(Path(data_file).read_bytes()).hexdigest()
+    if found != DATA_SHA256:
+        sys.exit(f"{data_file} is not the expected data file.\n  SHA-256 found:    {found}\n  SHA-256 expected: {DATA_SHA256}")
+
+
 fetch_loris(DATA)
+check_setup(DATA)
 rng = np.random.default_rng(1)
 rng_paper = np.random.default_rng(2)  # separate random numbers for Steps 4 to 9, so Steps 1 to 3 print what they always did
 results_file = open("results.txt", "w")
@@ -89,13 +111,14 @@ def train(d, columns):
     return lambda new: model.decision_function(new[columns].values)
 
 
-def find_matches(a, b, genome_b=None, genome=0.0002, tmb=0.051, albumin=0.101):
-    """True where a record in a and a record in b agree on four values. albumin=None or tmb=None leaves that value out."""
+def find_matches(a, b, genome_b=None, genome=0.0002, tmb=0.051, albumin=0.101, floor=0.001):
+    """True where a record in a and a record in b agree on four values. albumin=None or tmb=None leaves that value out.
+    Records in a with a share of genome altered at or below the floor are not matched. floor=None drops the floor."""
     genome_b = b.FCNA.values if genome_b is None else genome_b
     def gap(x, y):
         return np.abs(x.values[:, None] - np.asarray(y)[None])
-    found = ((gap(a.FCNA, genome_b) <= genome) & (a.FCNA.values[:, None] > 0.001)  # share of genome altered
-             & (gap(a.Sex, b.Sex) == 0))
+    found = (gap(a.FCNA, genome_b) <= genome) & (gap(a.Sex, b.Sex) == 0)  # share of genome altered, and sex
+    found = found if floor is None else found & (a.FCNA.values[:, None] > floor)
     found = found if tmb is None else found & (gap(a.TMB, b.TMB) <= tmb)
     return found if albumin is None else found & (gap(a.Albumin, b.Albumin) <= albumin)
 
@@ -510,4 +533,200 @@ low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
 print("Step 24. LORIS minus TMB + PD-L1 on Vanguri records not matching training (paired bootstrap, 10,000 resamples)")
 print(f"  records: {len(d)}, responders: {d.Response.sum()}")
 print(f"  difference (LORIS minus TMB + PD-L1): {auc_loris - auc_two:+.3f} (95% interval {low:+.3f} to {high:+.3f})")
+
+# =====================================================================================
+# Steps 25 to 30 were added after review. Each has its own random numbers.
+# =====================================================================================
+
+# ---- Step 25. Pairs the main rule leaves out because the share of genome altered is low ----
+# The main rule does not match training records with a share at or below 0.001. Here the floor is
+# dropped. The extra pairs are those that agree on the four values but were left out by the floor.
+extra = find_matches(training, vanguri, floor=None) & ~match
+pairs = np.argwhere(extra)  # one row per pair: position in training, position in Vanguri
+tv, vv = training.iloc[pairs[:, 0]].reset_index(drop=True), vanguri.iloc[pairs[:, 1]].reset_index(drop=True)
+complete = (tv[FEATURES + ["Response"]].notna().all(axis=1) & vv[FEATURES + ["Response"]].notna().all(axis=1)).values
+print("Step 25. Main rule without the 0.001 floor: extra pairs of Vanguri and training records")
+print(f"  extra pairs: {len(pairs)}, Vanguri records in them: {extra.any(axis=0).sum()}, training records in them: {extra.any(axis=1).sum()}")
+print(f"  of these Vanguri records, already matched by the main rule: {(extra.any(axis=0) & in_training).sum()}")
+print(f"  pairs with age within 1 year: {int(((vv.Age - tv.Age).abs() <= 1).sum())} of {len(pairs)}")
+print(f"  pairs with every input recorded in both records: {int(complete.sum())} of {len(pairs)}")
+within = extra & (np.abs(training.Age.values[:, None] - vanguri.Age.values[None]) <= 1)
+print(f"  Vanguri records with an extra pair and age within 1 year: {within.any(axis=0).sum()}, "
+      f"training records in those pairs: {within.any(axis=1).sum()}")
+print("  pair | share of genome altered, Vanguri and training | TMB | albumin | age difference in whole years | every input in both")
+for k in range(len(pairs)):
+    print(f"  {k + 1} | {vv.FCNA[k]:.4f} and {tv.FCNA[k]:.4f} | {vv.TMB[k]} | {vv.Albumin[k]} | "
+          f"{int(round(abs(vv.Age[k] - tv.Age[k])))} | {'yes' if complete[k] else 'no'}")
+rng25 = np.random.default_rng(25)
+low_training = (training.FCNA.values <= 0.001)[:, None]
+by_chance_pairs, by_chance_records = [], []
+for _ in range(1000):  # shuffle TMB among the Vanguri records, then count the pairs the floor had left out
+    shuffled = find_matches(training, vanguri.assign(TMB=rng25.permutation(vanguri.TMB.values)), floor=None) & low_training
+    by_chance_pairs.append(shuffled.sum())
+    by_chance_records.append(shuffled.any(axis=0).sum())
+print(f"  chance, 1,000 shuffles of TMB: {np.mean(by_chance_pairs):.1f} pairs on average ({max(by_chance_pairs)} at most), "
+      f"{np.mean(by_chance_records):.1f} Vanguri records on average ({max(by_chance_records)} at most)")
+
+# ---- Step 26. Refit without the 89 matching records and the extra pairs of Step 25 ----
+drop = match.any(axis=1) | extra.any(axis=1)
+training_strict = ready(training[~drop])
+strict = train(training_strict, FEATURES)(v_all)
+draws = resample(y_all, [retrained["with"], strict], n=10000, random=np.random.default_rng(26))
+low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
+one_low, one_high = np.percentile(draws[:, 1], [2.5, 97.5])
+auc_strict = roc_auc_score(y_all, strict)
+print("Step 26. AUC on Vanguri when the 89 matching records and the training records of Step 25 are left out of training "
+      "(paired bootstrap, 10,000 resamples)")
+print(f"  training records left out: {drop.sum()} ({match.any(axis=1).sum()} and {(extra.any(axis=1) & ~match.any(axis=1)).sum()}), "
+      f"training records with every input used for the refit: {len(training_strict)}")
+print(f"  Vanguri records: {len(y_all)}, responders: {y_all.sum()}")
+print(f"  AUC trained without them: {auc_strict:.3f} (95% interval {one_low:.3f} to {one_high:.3f})")
+print(f"  change (trained with all records minus trained without them): {auc_with - auc_strict:.3f} "
+      f"(95% interval {low:.3f} to {high:.3f})")
+
+# ---- Step 27. Three groups of Vanguri records ----
+# Matching training, matching MSK1 and matching neither, all by the main rule. Scored by the published
+# formula and by the two models of Step 18, which were refitted without the 89 matching records.
+print("Step 27. AUC on Vanguri records that match training, match MSK1 or match neither (10,000 resamples each)")
+print("  model | group | records | responders | AUC | 95% interval")
+rng27 = np.random.default_rng(27)
+three = [("published formula", loris)] + refitted
+for name, chosen in [("matching training", in_training), ("matching MSK1", in_msk1), ("matching neither", ~in_training & ~in_msk1)]:
+    d = ready(vanguri[chosen])
+    scores = [model(d) for _, model in three]
+    draws = resample(d.Response.values, scores, n=10000, random=rng27)
+    for j, (model, _) in enumerate(three):
+        low, high = np.percentile(draws[:, j], [2.5, 97.5])
+        print(f"  {model} | {name} | {len(d)} | {d.Response.sum()} | {roc_auc_score(d.Response, scores[j]):.3f} | {low:.3f} to {high:.3f}")
+
+# ---- Step 28. The authors' training procedure, with and without the matching records ----
+# LORIS script 08_4 fits the model on 10,000 random splits of the training records (80% used for fitting
+# each time) and averages the scaling values and the coefficients. It uses six inputs: the five above and
+# age, with age capped at 85. This step repeats that procedure in this script's own code, first on all
+# training records and then without the 89 matching records, and scores the Vanguri records with each.
+SIX = FEATURES + ["Age"]
+
+
+def averaged_model(d, splits=10000):
+    """Average of the standardised lasso logistic fits over random 80% samples of d. Returns weights per input unit."""
+    d = d.assign(Age=d.Age.clip(upper=85))
+    scales, coefs = [], []
+    for k in range(splits):
+        part, _ = train_test_split(d, test_size=1 - 0.8, random_state=k)
+        scaler = StandardScaler().fit(part[SIX].values)
+        fit = LogisticRegression(solver="saga", l1_ratio=1, C=0.1, class_weight="balanced", random_state=1)
+        fit.fit(scaler.transform(part[SIX].values), part.Response)
+        scales.append(scaler.scale_)
+        coefs.append(fit.coef_[0])
+    return np.mean(coefs, axis=0) / np.mean(scales, axis=0)
+
+
+print("Step 28. The authors' procedure (10,000 splits, six inputs) with and without the 89 matching records")
+print("  published weights (TMB, PD-L1, prior therapy, albumin, NLR): " + ", ".join(f"{w:.4f}" for w in WEIGHTS))
+v_six = v_all.assign(Age=v_all.Age.clip(upper=85))
+averaged = {}
+for name, d in [("with", ready(training)), ("without", ready(training[~match.any(axis=1)]))]:
+    weights = averaged_model(d)
+    averaged[name] = v_six[SIX].values @ weights
+    print(f"  trained {name} the matching records ({len(d)} records): weights " + ", ".join(f"{w:.4f}" for w in weights[:5])
+          + f", age {weights[5]:.4f}")
+draws = resample(y_all, [averaged["with"], averaged["without"]], n=10000, random=np.random.default_rng(28))
+for k, name in enumerate(["with", "without"]):
+    low, high = np.percentile(draws[:, k], [2.5, 97.5])
+    print(f"  AUC on Vanguri, trained {name} the matching records: {roc_auc_score(y_all, averaged[name]):.3f} "
+          f"(95% interval {low:.3f} to {high:.3f})")
+low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
+print(f"  change (with minus without): {roc_auc_score(y_all, averaged['with']) - roc_auc_score(y_all, averaged['without']):.3f} "
+      f"(95% interval {low:.3f} to {high:.3f})")
+
+# ---- Step 29. The control matches as a rate ----
+controls = [load_other("Chowell_train", "Chowell_test"), load_other("MSK1"), load_other("MSK2")]
+control_pairs = sum(int(find_matches(d, vanguri).sum()) for d in controls)
+control_records = sum(len(d) for d in controls)
+print("Step 29. Control matches pooled over the three control sets of Step 11")
+print(f"  matching pairs: {control_pairs}, control records compared: {control_records}")
+print(f"  the same rate applied to the {len(training)} training records: {control_pairs / control_records * len(training):.1f} pairs")
+
+# ---- Step 30. More characteristics of matching and non-matching Vanguri records ----
+# The data file gives drug, histology, smoking and performance status as number codes without a key.
+# Drug code 0 is taken as PD-1/PD-L1 because Table 1 of the LORIS paper gives 234 such participants
+# for Vanguri and the file has 234 records with code 0. The other codes are shown as codes.
+print("Step 30. Vanguri records that match training and those that do not: further characteristics")
+print("  characteristic | matching training | not matching training")
+row("albumin", lambda d: middle(d.Albumin))
+row("NLR", lambda d: middle(d.NLR))
+print("  share of genome altered | " + " | ".join(
+    "{:.4f} ({:.4f} to {:.4f})".format(*np.percentile(d.FCNA, [50, 25, 75])) for d in pair))
+for column, label in [("Drug", "drug"), ("Histology", "histology"), ("Smoking_status", "smoking status"),
+                      ("Performance_status", "performance status")]:
+    for code in sorted(vanguri[column].unique()):
+        row(f"{label} code {code}", lambda d: f"{(d[column] == code).sum()} of {len(d)}")
+print(f"  drug codes in all Vanguri records: code 0: {(vanguri.Drug == 0).sum()}, code 1: {(vanguri.Drug == 1).sum()}")
+print("  no statistical test was run on any characteristic")
+
+# ---- Step 31. The second rule: the four values and age within 1 year, for low shares of genome altered ----
+# The main rule leaves out training records with a share at or below 0.001. The second rule matches
+# those records if the four values agree (Step 25) and the ages are within 1 year.
+second = within  # from Step 25: the extra pairs with ages within 1 year
+pairs2 = np.argwhere(second)
+t2, v2 = training.iloc[pairs2[:, 0]], vanguri.iloc[pairs2[:, 1]]
+complete2 = t2[FEATURES + ["Response"]].notna().all(axis=1).values & v2[FEATURES + ["Response"]].notna().all(axis=1).values
+age_close = np.abs(training.Age.values[:, None] - vanguri.Age.values[None]) <= 1
+rng31 = np.random.default_rng(31)
+by_chance = []
+for _ in range(1000):  # shuffle TMB among the Vanguri records; ages stay with their records
+    shuffled = find_matches(training, vanguri.assign(TMB=rng31.permutation(vanguri.TMB.values)), floor=None)
+    by_chance.append((shuffled & low_training & age_close).sum())
+print("Step 31. Second rule: the four values agree and ages are within 1 year, for training records at or below the 0.001 floor")
+print(f"  pairs: {len(pairs2)}, Vanguri records: {second.any(axis=0).sum()}, training records: {second.any(axis=1).sum()}")
+print(f"  pairs with every input recorded in both records: {int(complete2.sum())} of {len(pairs2)}")
+print(f"  extra pairs of Step 25 not kept by this rule: {len(pairs) - len(pairs2)}, with age differences in whole years of "
+      + " and ".join(str(int(round(abs(vv.Age[k] - tv.Age[k])))) for k in range(len(pairs)) if not second[pairs[k, 0], pairs[k, 1]]))
+print(f"  chance, 1,000 shuffles of TMB: {np.mean(by_chance):.1f} pairs on average, {max(by_chance)} at most")
+print(f"  Vanguri records matching training by the main rule or the second rule: {(in_training | second.any(axis=0)).sum()} of {len(vanguri)}")
+print(f"  Vanguri records matched by the second rule that also match MSK1 by the main rule: {(second.any(axis=0) & in_msk1).sum()}")
+
+# ---- Step 32. The authors' procedure, three ways ----
+# As Step 28, with a third run that also leaves out the training records of the second rule.
+drop_both = match.any(axis=1) | second.any(axis=1)
+training_both = ready(training[~drop_both])
+averaged["without both"] = v_six[SIX].values @ averaged_model(training_both)
+runs = [("all training records", "with", len(ready(training))),
+        ("without the 89 matching records", "without", len(ready(training[~match.any(axis=1)]))),
+        (f"without the 89 and the {second.any(axis=1).sum()} of the second rule", "without both", len(training_both))]
+draws = resample(y_all, [averaged[key] for _, key, _ in runs], n=10000, random=np.random.default_rng(32))
+print("Step 32. The authors' procedure (10,000 splits, six inputs), trained three ways, tested on Vanguri "
+      "(paired bootstrap, 10,000 resamples)")
+print(f"  Vanguri records: {len(y_all)}, responders: {y_all.sum()}")
+print(f"  training records left out by the third run: {drop_both.sum()}")
+print("  trained on | training records with every input | AUC | 95% interval")
+for k, (name, key, n) in enumerate(runs):
+    low, high = np.percentile(draws[:, k], [2.5, 97.5])
+    print(f"  {name} | {n} | {roc_auc_score(y_all, averaged[key]):.3f} | {low:.3f} to {high:.3f}")
+for k in (1, 2):
+    low, high = np.percentile(draws[:, 0] - draws[:, k], [2.5, 97.5])
+    change = roc_auc_score(y_all, averaged["with"]) - roc_auc_score(y_all, averaged[runs[k][1]])
+    print(f"  change, all training records minus {runs[k][0]}: {change:.3f} (95% interval {low:.3f} to {high:.3f})")
+
+# ---- Step 33. Is the change different from removing the same number of records at random? ----
+# Single fit (as Steps 1 and 15), because 1,000 repeats of the authors' procedure would take days.
+# Each time, the same number of complete training records is removed at random and the model is refitted.
+complete_training = ready(training)
+single_both = train(training_both, FEATURES)(v_all)
+print("Step 33. AUC change on Vanguri after removing complete training records at random (single fit, 1,000 times each)")
+print(f"  single fit without the 89 and the second rule: AUC {roc_auc_score(y_all, single_both):.3f}, "
+      f"change from all records {auc_with - roc_auc_score(y_all, single_both):.3f}")
+print("  removed | complete records removed | observed change | random removal: average | middle 95% | smallest | largest "
+      "| random changes at least as large as observed")
+rng33 = np.random.default_rng(33)
+for name, observed, left in [("the 89 matching records", auc_with - auc_without, len(ready(training[~match.any(axis=1)]))),
+                             ("the 89 and the second rule", auc_with - roc_auc_score(y_all, single_both), len(training_both))]:
+    removed = len(complete_training) - left
+    changes = []
+    for _ in range(1000):
+        keep = rng33.permutation(len(complete_training))[removed:]
+        changes.append(auc_with - roc_auc_score(y_all, train(complete_training.iloc[keep], FEATURES)(v_all)))
+    low, high = np.percentile(changes, [2.5, 97.5])
+    print(f"  {name} | {removed} | {observed:.3f} | {np.mean(changes):.3f} | {low:.3f} to {high:.3f} | {min(changes):.3f} | "
+          f"{max(changes):.3f} | {int((np.array(changes) >= observed).sum())} of 1,000")
 results_file.close()

@@ -175,3 +175,87 @@ Step 23. Records in each immunotherapy cohort sheet of the data file, all cancer
 Step 24. LORIS minus TMB + PD-L1 on Vanguri records not matching training (paired bootstrap, 10,000 resamples)
   records: 121, responders: 34
   difference (LORIS minus TMB + PD-L1): -0.015 (95% interval -0.066 to +0.035)
+Step 25. Main rule without the 0.001 floor: extra pairs of Vanguri and training records
+  extra pairs: 11, Vanguri records in them: 9, training records in them: 11
+  of these Vanguri records, already matched by the main rule: 0
+  pairs with age within 1 year: 9 of 11
+  pairs with every input recorded in both records: 7 of 11
+  Vanguri records with an extra pair and age within 1 year: 9, training records in those pairs: 9
+  pair | share of genome altered, Vanguri and training | TMB | albumin | age difference in whole years | every input in both
+  1 | 0.0000 and 0.0000 | 16.7 | 3.7 | 1 | yes
+  2 | 0.0000 and 0.0000 | 9.8 | 3.9 | 0 | yes
+  3 | 0.0000 and 0.0000 | 1.8 | 3.9 | 0 | yes
+  4 | 0.0000 and 0.0000 | 7.0 | 4.3 | 0 | no
+  5 | 0.0000 and 0.0000 | 2.6 | 4.1 | 1 | yes
+  6 | 0.0000 and 0.0000 | 0.0 | 3.6 | 32 | yes
+  7 | 0.0000 and 0.0000 | 0.0 | 3.6 | 0 | no
+  8 | 0.0000 and 0.0000 | 2.6 | 4.1 | 0 | no
+  9 | 0.0000 and 0.0000 | 0.0 | 3.6 | 12 | no
+  10 | 0.0000 and 0.0000 | 0.0 | 4.4 | 1 | yes
+  11 | 0.0003 and 0.0003 | 0.9 | 3.8 | 0 | yes
+  chance, 1,000 shuffles of TMB: 1.8 pairs on average (9 at most), 1.5 Vanguri records on average (5 at most)
+Step 26. AUC on Vanguri when the 89 matching records and the training records of Step 25 are left out of training (paired bootstrap, 10,000 resamples)
+  training records left out: 100 (89 and 11), training records with every input used for the refit: 235
+  Vanguri records: 201, responders: 53
+  AUC trained without them: 0.749 (95% interval 0.672 to 0.824)
+  change (trained with all records minus trained without them): 0.016 (95% interval -0.003 to 0.037)
+Step 27. AUC on Vanguri records that match training, match MSK1 or match neither (10,000 resamples each)
+  model | group | records | responders | AUC | 95% interval
+  published formula | matching training | 80 | 19 | 0.854 | 0.753 to 0.935
+  five inputs, refitted without matching records | matching training | 80 | 19 | 0.850 | 0.748 to 0.933
+  TMB + PD-L1, refitted without matching records | matching training | 80 | 19 | 0.860 | 0.768 to 0.936
+  published formula | matching MSK1 | 27 | 8 | 0.632 | 0.407 to 0.848
+  five inputs, refitted without matching records | matching MSK1 | 27 | 8 | 0.605 | 0.375 to 0.826
+  TMB + PD-L1, refitted without matching records | matching MSK1 | 27 | 8 | 0.632 | 0.414 to 0.836
+  published formula | matching neither | 94 | 26 | 0.763 | 0.650 to 0.865
+  five inputs, refitted without matching records | matching neither | 94 | 26 | 0.762 | 0.650 to 0.866
+  TMB + PD-L1, refitted without matching records | matching neither | 94 | 26 | 0.753 | 0.644 to 0.850
+Step 28. The authors' procedure (10,000 splits, six inputs) with and without the 89 matching records
+  published weights (TMB, PD-L1, prior therapy, albumin, NLR): 0.0353, 0.0111, -0.3750, 0.2924, -0.0103
+  trained with the matching records (324 records): weights 0.0353, 0.0111, -0.3750, 0.2924, -0.0103, age 0.0000
+  trained without the matching records (243 records): weights 0.0280, 0.0075, -0.2472, 0.3029, -0.0136, age 0.0001
+  AUC on Vanguri, trained with the matching records: 0.767 (95% interval 0.693 to 0.837)
+  AUC on Vanguri, trained without the matching records: 0.764 (95% interval 0.688 to 0.835)
+  change (with minus without): 0.003 (95% interval -0.009 to 0.016)
+Step 29. Control matches pooled over the three control sets of Step 11
+  matching pairs: 5, control records compared: 1370
+  the same rate applied to the 538 training records: 2.0 pairs
+Step 30. Vanguri records that match training and those that do not: further characteristics
+  characteristic | matching training | not matching training
+  albumin | 3.7 (3.4 to 4.1) | 3.8 (3.4 to 4.1)
+  NLR | 4.8 (3.4 to 7.0) | 5.0 (3.6 to 7.6)
+  share of genome altered | 0.1299 (0.0514 to 0.3165) | 0.1261 (0.0123 to 0.3254)
+  drug code 0 | 83 of 89 | 151 of 157
+  drug code 1 | 6 of 89 | 6 of 157
+  histology code 1 | 65 of 89 | 120 of 157
+  histology code 2 | 15 of 89 | 21 of 157
+  histology code 3 | 9 of 89 | 16 of 157
+  smoking status code 0 | 6 of 89 | 22 of 157
+  smoking status code 1 | 83 of 89 | 135 of 157
+  performance status code 0 | 13 of 89 | 15 of 157
+  performance status code 1 | 67 of 89 | 126 of 157
+  performance status code 2 | 9 of 89 | 15 of 157
+  performance status code 3 | 0 of 89 | 1 of 157
+  drug codes in all Vanguri records: code 0: 234, code 1: 12
+  no statistical test was run on any characteristic
+Step 31. Second rule: the four values agree and ages are within 1 year, for training records at or below the 0.001 floor
+  pairs: 9, Vanguri records: 9, training records: 9
+  pairs with every input recorded in both records: 6 of 9
+  extra pairs of Step 25 not kept by this rule: 2, with age differences in whole years of 32 and 12
+  chance, 1,000 shuffles of TMB: 0.3 pairs on average, 3 at most
+  Vanguri records matching training by the main rule or the second rule: 98 of 246
+  Vanguri records matched by the second rule that also match MSK1 by the main rule: 0
+Step 32. The authors' procedure (10,000 splits, six inputs), trained three ways, tested on Vanguri (paired bootstrap, 10,000 resamples)
+  Vanguri records: 201, responders: 53
+  training records left out by the third run: 98
+  trained on | training records with every input | AUC | 95% interval
+  all training records | 324 | 0.767 | 0.689 to 0.836
+  without the 89 matching records | 243 | 0.764 | 0.686 to 0.834
+  without the 89 and the 9 of the second rule | 236 | 0.763 | 0.684 to 0.833
+  change, all training records minus without the 89 matching records: 0.003 (95% interval -0.009 to 0.016)
+  change, all training records minus without the 89 and the 9 of the second rule: 0.005 (95% interval -0.011 to 0.021)
+Step 33. AUC change on Vanguri after removing complete training records at random (single fit, 1,000 times each)
+  single fit without the 89 and the second rule: AUC 0.756, change from all records 0.010
+  removed | complete records removed | observed change | random removal: average | middle 95% | smallest | largest | random changes at least as large as observed
+  the 89 matching records | 81 | 0.004 | 0.003 | -0.010 to 0.029 | -0.013 | 0.052 | 391 of 1,000
+  the 89 and the second rule | 88 | 0.010 | 0.004 | -0.010 to 0.033 | -0.013 | 0.050 | 262 of 1,000
