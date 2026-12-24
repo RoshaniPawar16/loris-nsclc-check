@@ -4,18 +4,44 @@ Does the LORIS lung cancer score hold up on patients it was not trained on?
 Run:  python check.py LORIS/02.Input/AllData.xlsx
 Prints every number in the README and the paper, saves the same text to results.txt,
 and saves figure.png. Takes a few minutes.
+
+If the data file is not there, the script downloads the LORIS repository at the fixed
+commit below. It stops if the LORIS folder is at any other commit.
 """
 import builtins
+import hashlib
+import platform
+import subprocess
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+import openpyxl
 import pandas as pd
+import sklearn
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+LORIS_URL = "https://github.com/rootchang/LORIS.git"
+LORIS_COMMIT = "c608549fb81ef070e2d2c0f3f337db668d201a5a"
+DATA = sys.argv[1] if len(sys.argv) > 1 else "LORIS/02.Input/AllData.xlsx"
+
+
+def fetch_loris(data_file):
+    """Download LORIS at the fixed commit if the data file is missing, then check the commit."""
+    repo = Path(data_file).parent.parent
+    if not Path(data_file).exists():
+        subprocess.run(["git", "clone", LORIS_URL, str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "checkout", LORIS_COMMIT], check=True)
+    found = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    if found != LORIS_COMMIT:
+        sys.exit(f"{repo} is not the LORIS repository at commit {LORIS_COMMIT}. Remove it and run again.")
+
+
+fetch_loris(DATA)
 rng = np.random.default_rng(1)
 rng_paper = np.random.default_rng(2)  # separate random numbers for Steps 4 to 9, so Steps 1 to 3 print what they always did
 results_file = open("results.txt", "w")
@@ -32,8 +58,14 @@ WEIGHTS = np.array([0.0353, 0.0111, -0.375, 0.2924, -0.0103])  # published formu
 
 def load(*sheets):
     """Lung cancer patients from one or more sheets of the LORIS data file."""
-    d = pd.concat([pd.read_excel(sys.argv[1], sheet_name=s) for s in sheets], ignore_index=True)
+    d = pd.concat([pd.read_excel(DATA, sheet_name=s) for s in sheets], ignore_index=True)
     return d[d.CancerType == "NSCLC"].reset_index(drop=True)
+
+
+def load_other(*sheets):
+    """Patients with any cancer other than lung cancer, from one or more sheets."""
+    d = pd.concat([pd.read_excel(DATA, sheet_name=s) for s in sheets], ignore_index=True)
+    return d[d.CancerType != "NSCLC"].reset_index(drop=True)
 
 
 def ready(d):
@@ -57,21 +89,23 @@ def train(d, columns):
 
 
 def find_matches(a, b, genome_b=None, genome=0.0002, tmb=0.051, albumin=0.101):
-    """True where a record in a and a record in b agree on four values. albumin=None leaves albumin out."""
+    """True where a record in a and a record in b agree on four values. albumin=None or tmb=None leaves that value out."""
     genome_b = b.FCNA.values if genome_b is None else genome_b
     def gap(x, y):
         return np.abs(x.values[:, None] - np.asarray(y)[None])
     found = ((gap(a.FCNA, genome_b) <= genome) & (a.FCNA.values[:, None] > 0.001)  # share of genome altered
-             & (gap(a.TMB, b.TMB) <= tmb)
              & (gap(a.Sex, b.Sex) == 0))
+    found = found if tmb is None else found & (gap(a.TMB, b.TMB) <= tmb)
     return found if albumin is None else found & (gap(a.Albumin, b.Albumin) <= albumin)
 
 
-def resample(y, scores, n=2000):
-    """AUC of each score in n resamples of the records (drawn with replacement). One row per resample."""
+def resample(y, scores, n=2000, random=None):
+    """AUC of each score in n resamples of the records (drawn with replacement). One row per resample.
+    Every score is computed on the same resampled records, so differences between scores are paired."""
+    random = rng_paper if random is None else random
     y, draws = np.asarray(y), []
     while len(draws) < n:
-        i = rng_paper.integers(0, len(y), len(y))
+        i = random.integers(0, len(y), len(y))
         if 0 < y[i].sum() < len(y):
             draws.append([roc_auc_score(y[i], s[i]) for s in scores])
     return np.array(draws)
@@ -101,6 +135,28 @@ def agreement(title, v, other):
           f" in the other record only: {int((v[pdl1].isna() & other[pdl1].notna()).sum())},"
           f" in neither: {int((v[pdl1].isna() & other[pdl1].isna()).sum())}")
     line("NLR", "within 0.05", (v.NLR - other.NLR).abs() <= 0.05)
+
+
+def closeness(title, v, other):
+    """Print how far apart the two values of a matched pair are, for age, NLR and PD-L1."""
+    pdl1 = "PDL1_TPS(%)"
+    years = (v.Age - other.Age).abs().round().astype(int)  # difference rounded to the nearest whole year
+    counts = years.value_counts().sort_index()
+    print(f"  {title} | age difference in whole years (pairs at each): "
+          + ", ".join(f"{y} years: {n}" for y, n in counts.items()))
+    print(f"  {title} | age difference of 2 whole years or less: {int((years <= 2).sum())} of {len(v)}")
+    print(f"  {title} | NLR rank correlation (Spearman): {v.NLR.corr(other.NLR, method='spearman'):.2f} in {len(v)} pairs")
+    have = v[pdl1].notna() & other[pdl1].notna()
+    print(f"  {title} | PD-L1 within 10 points: {int(((v[pdl1] - other[pdl1]).abs() <= 10)[have].sum())} of {int(have.sum())}")
+    print(f"  {title} | PD-L1 rank correlation (Spearman): "
+          f"{v[pdl1][have].corr(other[pdl1][have], method='spearman'):.2f} in {int(have.sum())} pairs")
+
+
+def middle(x):
+    """Median and quartiles of the recorded values, as text."""
+    x = x.dropna()
+    q1, q2, q3 = np.percentile(x, [25, 50, 75])
+    return f"{q2:.1f} ({q1:.1f} to {q3:.1f})"
 
 
 training = load("Chowell_train", "Chowell_test")
@@ -225,13 +281,15 @@ y_all = v_all.Response.values
 draws = resample(y_all, [retrained["with"], retrained["without"]])
 auc_with, auc_without = [roc_auc_score(y_all, retrained[k]) for k in ("with", "without")]
 low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
-print("Step 6. AUC change on Vanguri when the matching records are left out of training (2,000 resamples of the test records)")
+print("Step 6. AUC change on Vanguri when the matching records are left out of training (2,000 resamples of the test records)"
+      " [replaced by Step 15, which the paper uses]")
 print(f"  records: {len(y_all)}, responders: {y_all.sum()}")
 print(f"  AUC trained with matching records: {auc_with:.3f}, without: {auc_without:.3f}")
 print(f"  change (with minus without): {auc_with - auc_without:.3f} (95% interval {low:.3f} to {high:.3f})")
 
 # ---- Step 7. AUC on matching records and on the rest ----
-print("Step 7. AUC on Vanguri records that match training and on the rest (2,000 resamples each)")
+print("Step 7. AUC on Vanguri records that match training and on the rest (2,000 resamples each)"
+      " [replaced by Step 16, which the paper uses]")
 groups = {}
 for name, d in [("matching", vanguri[in_training]), ("rest", vanguri[~in_training])]:
     d = ready(d)
@@ -272,4 +330,141 @@ print(f"  Vanguri records matching training or MSK1: {(in_training | in_msk1).su
 print(f"  Vanguri records matching both: {(in_training & in_msk1).sum()}")
 print(f"  Vanguri records matching neither: {(~in_training & ~in_msk1).sum()}, "
       f"of which with every input recorded: {len(ready(vanguri[~in_training & ~in_msk1]))}")
+
+# =====================================================================================
+# Steps 10 to 17 were added later. Each has its own random numbers, so nothing printed
+# above changes and no step depends on the order of the others.
+# =====================================================================================
+v_msk1 = vanguri[in_msk1].reset_index(drop=True)
+m_msk1 = msk1.iloc[match_msk1[:, in_msk1].argmax(axis=0)].reset_index(drop=True)
+
+# ---- Step 10. The main rule without TMB ----
+rng10 = np.random.default_rng(10)
+found = find_matches(training, vanguri, tmb=None).any(axis=0).sum()
+by_chance = [find_matches(training, vanguri, rng10.permutation(vanguri.FCNA.values), tmb=None).any(axis=0).sum()
+             for _ in range(1000)]
+print("Step 10. Vanguri records matching training under the main rule without TMB (chance: 1,000 shuffles)")
+print("  rule | genome altered within | TMB within | albumin within | matches | chance average | chance most")
+print(f"  main rule without TMB | 0.0002 | not used | 0.1 | {found} | {np.mean(by_chance):.1f} | {max(by_chance)}")
+# The main rule tests the genome difference as <= 0.0002 exactly. Two values 0.0002 apart can fall just outside
+# that in the computer's arithmetic. This line shows what an allowance of 1e-9 on that tolerance changes.
+print(f"  with a rounding allowance of 1e-9 on the genome tolerance: main rule without TMB "
+      f"{find_matches(training, vanguri, genome=0.0002 + tiny, tmb=None).any(axis=0).sum()}, "
+      f"main rule {find_matches(training, vanguri, genome=0.0002 + tiny).any(axis=0).sum()}")
+
+# ---- Step 11. Controls that cannot contain the same patients ----
+# Vanguri is a lung cancer cohort. A record of another cancer type cannot be the same patient with
+# the same tumour, so any match with these records shows how often the rule matches by coincidence.
+print("Step 11. Main rule between Vanguri and records that are not lung cancer")
+print("  control | records compared | Vanguri records with a match | control records matched")
+for name, d in [("Chowell, other cancer types", load_other("Chowell_train", "Chowell_test")),
+                ("MSK1, other cancer types", load_other("MSK1")),
+                ("MSK2", load_other("MSK2"))]:
+    found = find_matches(d, vanguri)
+    print(f"  {name} | {len(d)} | {found.any(axis=0).sum()} of {len(vanguri)} | {found.any(axis=1).sum()} of {len(d)}")
+print(f"  lung cancer records in the MSK2 sheet: {len(load('MSK2'))}")
+
+# ---- Step 12. Where matched pairs disagree, how far apart are the two values? ----
+print("Step 12. How far apart the values of matched pairs are")
+closeness("Vanguri and training", v, t)
+closeness("Vanguri and MSK1", v_msk1, m_msk1)
+print(f"  Vanguri NLR column equal to 2 x NLR_original: {int(np.isclose(vanguri.NLR, 2 * vanguri.NLR_original).sum())} of {len(vanguri)}")
+
+# ---- Step 13. Missing values in the four fields used for matching ----
+print("Step 13. Records with a missing value in the fields used for matching")
+print("  cohort | records | share of genome altered | TMB | albumin | sex")
+for name, d in [("training", training), ("Vanguri", vanguri), ("MSK1", msk1), ("Shim", shim), ("Ravi", ravi),
+                ("Chowell, other cancer types", load_other("Chowell_train", "Chowell_test")),
+                ("MSK1, other cancer types", load_other("MSK1")), ("MSK2", load_other("MSK2"))]:
+    print(f"  {name} | {len(d)} | " + " | ".join(str(int(d[c].isna().sum())) for c in ["FCNA", "TMB", "Albumin", "Sex"]))
+
+# ---- Step 14. Matching and non-matching Vanguri records compared ----
+# Sex is coded 0 or 1 in the data file. Code 0 is taken as female because Table 1 of the LORIS paper
+# gives 134 female and 112 male participants for Vanguri, and the file has 134 records with code 0.
+print("Step 14. Vanguri records that match training and those that do not (median with quartiles in brackets)")
+print("  characteristic | matching training | not matching training")
+pair = [vanguri[in_training], vanguri[~in_training]]
+def row(label, f):
+    print(f"  {label} | " + " | ".join(f(d) for d in pair))
+row("records", lambda d: str(len(d)))
+row("responders", lambda d: f"{d.Response.sum()} of {len(d)}")
+row("age in years", lambda d: middle(d.Age))
+row("female (Sex code 0)", lambda d: f"{(d.Sex == 0).sum()} of {len(d)}")
+row("PD-L1 recorded", lambda d: f"{d['PDL1_TPS(%)'].notna().sum()} of {len(d)}")
+row("PD-L1 percent, where recorded", lambda d: middle(d["PDL1_TPS(%)"]))
+row("TMB", lambda d: middle(d.TMB))
+row("prior therapy", lambda d: f"{(d.Systemic_therapy_history == 1).sum()} of {len(d)}")
+for panel in sorted(vanguri["Gene Panel"].unique()):
+    row(f"sequencing panel {panel}", lambda d: f"{(d['Gene Panel'] == panel).sum()} of {len(d)}")
+print(f"  sex codes in all Vanguri records: code 0: {(vanguri.Sex == 0).sum()}, code 1: {(vanguri.Sex == 1).sum()}")
+
+# ---- Step 15. AUC change from retraining, paired bootstrap with 10,000 resamples ----
+# As in Step 6, the two fits are fixed and the test records are resampled. Both fits score the same
+# resampled records, so the interval is for the paired difference.
+draws = resample(y_all, [retrained["with"], retrained["without"]], n=10000, random=np.random.default_rng(15))
+low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
+print("Step 15. AUC change on Vanguri when the matching records are left out of training (paired bootstrap, 10,000 resamples)")
+print(f"  records: {len(y_all)}, responders: {y_all.sum()}")
+for k, name in enumerate(["with", "without"]):
+    one_low, one_high = np.percentile(draws[:, k], [2.5, 97.5])
+    print(f"  AUC trained {name} matching records: {roc_auc_score(y_all, retrained[name]):.3f} "
+          f"(95% interval {one_low:.3f} to {one_high:.3f})")
+print(f"  change (with minus without): {auc_with - auc_without:.3f} (95% interval {low:.3f} to {high:.3f})")
+
+# ---- Step 16. AUC on matching records and on the rest, 10,000 resamples ----
+# The two groups hold different records, so they are resampled separately and the gap is not paired.
+print("Step 16. AUC on Vanguri records that match training and on the rest (10,000 resamples each)")
+print("  model | group | records | responders | AUC | 95% interval")
+rng16 = np.random.default_rng(16)
+big = {name: resample(y, scores, n=10000, random=rng16) for name, (y, scores, _) in groups.items()}
+for j, model in enumerate(["LORIS", "TMB + PD-L1"]):
+    aucs = {}
+    for name, (y, scores, _) in groups.items():
+        aucs[name] = roc_auc_score(y, scores[j])
+        low, high = np.percentile(big[name][:, j], [2.5, 97.5])
+        print(f"  {model} | {name} | {len(y)} | {y.sum()} | {aucs[name]:.2f} | {low:.2f} to {high:.2f}")
+    low, high = np.percentile(big["matching"][:, j] - big["rest"][:, j], [2.5, 97.5])
+    print(f"  {model} | gap (matching minus rest) | | | {aucs['matching'] - aucs['rest']:.2f} | {low:.2f} to {high:.2f}")
+
+# ---- Step 17. What this was run on ----
+print("Step 17. Versions")
+print(f"  LORIS repository: {LORIS_URL} at commit {LORIS_COMMIT}")
+print(f"  SHA-256 of the data file: {hashlib.sha256(Path(DATA).read_bytes()).hexdigest()}")
+print(f"  Python {platform.python_version()}, numpy {np.__version__}, pandas {pd.__version__}, "
+      f"scikit-learn {sklearn.__version__}, matplotlib {plt.matplotlib.__version__}, openpyxl {openpyxl.__version__}")
+
+# ---- Step 18. Matching records and the rest, scored by models that never saw the matching records ----
+# The scores in Step 16 come from models trained on data that contain the matching records. Here both
+# models are refitted on the training data without them, then score the same two groups.
+print("Step 18. AUC on Vanguri records that match training and on the rest, scored by models refitted "
+      "without the matching records (10,000 resamples each)")
+print("  model | group | records | responders | AUC | 95% interval")
+training_without = ready(training[~match.any(axis=1)])
+print(f"  training records used for refitting: {len(training_without)}")
+refitted = [("five inputs, refitted without matching records", train(training_without, FEATURES)),
+            ("TMB + PD-L1, refitted without matching records", train(training_without, ["TMB", "PDL1_TPS(%)"]))]
+rng18 = np.random.default_rng(18)
+parts = {}
+for name, d in [("matching", vanguri[in_training]), ("rest", vanguri[~in_training])]:
+    d = ready(d)
+    scores = [model(d) for _, model in refitted]
+    parts[name] = (d.Response.values, scores, resample(d.Response.values, scores, n=10000, random=rng18))
+for j, (model, _) in enumerate(refitted):
+    aucs = {}
+    for name, (y, scores, draws) in parts.items():
+        aucs[name] = roc_auc_score(y, scores[j])
+        low, high = np.percentile(draws[:, j], [2.5, 97.5])
+        print(f"  {model} | {name} | {len(y)} | {y.sum()} | {aucs[name]:.2f} | {low:.2f} to {high:.2f}")
+    low, high = np.percentile(parts["matching"][2][:, j] - parts["rest"][2][:, j], [2.5, 97.5])
+    print(f"  {model} | gap (matching minus rest) | | | {aucs['matching'] - aucs['rest']:.2f} | {low:.2f} to {high:.2f}")
+
+# ---- Step 19. Two facts about the data file that the paper states ----
+# Read from the whole sheet, before any cancer type is selected.
+print("Step 19. Record numbering and decimal places, per sheet of the data file")
+print("  sheet | records | SAMPLE_ID runs from 1 to the number of records, in order | most decimal places in share of genome altered")
+for sheet in ["Chowell_train", "Chowell_test", "MSK1", "MSK2", "Vanguri_NSCLC"]:
+    d = pd.read_excel(DATA, sheet_name=sheet)
+    in_order = list(d.SAMPLE_ID) == list(range(1, len(d) + 1))
+    places = next(k for k in range(12) if np.allclose(d.FCNA.round(k), d.FCNA, rtol=0, atol=1e-12))
+    print(f"  {sheet} | {len(d)} | {'yes' if in_order else 'no'} | {places}")
 results_file.close()

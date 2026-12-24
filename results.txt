@@ -35,11 +35,11 @@ Step 5. Vanguri records matching training under other tolerances (chance: 1,000 
   doubled | 0.0004 | 0.1 | 0.2 | 92 | 3.0 | 9
   five times wider | 0.001 | 0.25 | 0.5 | 96 | 12.0 | 26
   main rule without albumin | 0.0002 | 0.05 | not used | 91 | 3.8 | 10
-Step 6. AUC change on Vanguri when the matching records are left out of training (2,000 resamples of the test records)
+Step 6. AUC change on Vanguri when the matching records are left out of training (2,000 resamples of the test records) [replaced by Step 15, which the paper uses]
   records: 201, responders: 53
   AUC trained with matching records: 0.765, without: 0.761
   change (with minus without): 0.004 (95% interval -0.010 to 0.019)
-Step 7. AUC on Vanguri records that match training and on the rest (2,000 resamples each)
+Step 7. AUC on Vanguri records that match training and on the rest (2,000 resamples each) [replaced by Step 16, which the paper uses]
   matching records: 80, responders: 19
   rest records: 121, responders: 34
   LORIS | matching | 0.85 | 0.75 to 0.93
@@ -81,3 +81,82 @@ Step 9. Agreement on values not used for matching
   Vanguri records matching training or MSK1: 121 of 246
   Vanguri records matching both: 0
   Vanguri records matching neither: 125, of which with every input recorded: 94
+Step 10. Vanguri records matching training under the main rule without TMB (chance: 1,000 shuffles)
+  rule | genome altered within | TMB within | albumin within | matches | chance average | chance most
+  main rule without TMB | 0.0002 | not used | 0.1 | 98 | 23.0 | 39
+  with a rounding allowance of 1e-9 on the genome tolerance: main rule without TMB 102, main rule 89
+Step 11. Main rule between Vanguri and records that are not lung cancer
+  control | records compared | Vanguri records with a match | control records matched
+  Chowell, other cancer types | 941 | 2 of 246 | 2 of 941
+  MSK1, other cancer types | 325 | 1 of 246 | 1 of 325
+  MSK2 | 104 | 2 of 246 | 2 of 104
+  lung cancer records in the MSK2 sheet: 0
+Step 12. How far apart the values of matched pairs are
+  Vanguri and training | age difference in whole years (pairs at each): 0 years: 44, 1 years: 44, 10 years: 1
+  Vanguri and training | age difference of 2 whole years or less: 88 of 89
+  Vanguri and training | NLR rank correlation (Spearman): 0.84 in 89 pairs
+  Vanguri and training | PD-L1 within 10 points: 65 of 73
+  Vanguri and training | PD-L1 rank correlation (Spearman): 0.93 in 73 pairs
+  Vanguri and MSK1 | age difference in whole years (pairs at each): 0 years: 8, 1 years: 8, 2 years: 15, 11 years: 1
+  Vanguri and MSK1 | age difference of 2 whole years or less: 31 of 32
+  Vanguri and MSK1 | NLR rank correlation (Spearman): 0.74 in 32 pairs
+  Vanguri and MSK1 | PD-L1 within 10 points: 24 of 25
+  Vanguri and MSK1 | PD-L1 rank correlation (Spearman): 0.82 in 25 pairs
+  Vanguri NLR column equal to 2 x NLR_original: 246 of 246
+Step 13. Records with a missing value in the fields used for matching
+  cohort | records | share of genome altered | TMB | albumin | sex
+  training | 538 | 0 | 0 | 0 | 0
+  Vanguri | 246 | 0 | 0 | 0 | 0
+  MSK1 | 128 | 0 | 0 | 0 | 0
+  Shim | 198 | 198 | 0 | 8 | 0
+  Ravi | 309 | 309 | 0 | 0 | 0
+  Chowell, other cancer types | 941 | 0 | 0 | 0 | 0
+  MSK1, other cancer types | 325 | 0 | 0 | 0 | 0
+  MSK2 | 104 | 0 | 0 | 0 | 0
+Step 14. Vanguri records that match training and those that do not (median with quartiles in brackets)
+  characteristic | matching training | not matching training
+  records | 89 | 157
+  responders | 22 of 89 | 39 of 157
+  age in years | 66.0 (62.0 to 72.0) | 68.0 (61.0 to 75.0)
+  female (Sex code 0) | 45 of 89 | 89 of 157
+  PD-L1 recorded | 80 of 89 | 121 of 157
+  PD-L1 percent, where recorded | 5.0 (0.0 to 60.0) | 5.0 (0.0 to 70.0)
+  TMB | 7.0 (3.9 to 11.8) | 7.9 (4.4 to 12.3)
+  prior therapy | 60 of 89 | 108 of 157
+  sequencing panel IMPACT341 | 0 of 89 | 6 of 157
+  sequencing panel IMPACT410 | 21 of 89 | 32 of 157
+  sequencing panel IMPACT468 | 68 of 89 | 119 of 157
+  sex codes in all Vanguri records: code 0: 134, code 1: 112
+Step 15. AUC change on Vanguri when the matching records are left out of training (paired bootstrap, 10,000 resamples)
+  records: 201, responders: 53
+  AUC trained with matching records: 0.765 (95% interval 0.687 to 0.835)
+  AUC trained without matching records: 0.761 (95% interval 0.682 to 0.831)
+  change (with minus without): 0.004 (95% interval -0.010 to 0.020)
+Step 16. AUC on Vanguri records that match training and on the rest (10,000 resamples each)
+  model | group | records | responders | AUC | 95% interval
+  LORIS | matching | 80 | 19 | 0.85 | 0.75 to 0.94
+  LORIS | rest | 121 | 34 | 0.70 | 0.60 to 0.80
+  LORIS | gap (matching minus rest) | | | 0.15 | 0.01 to 0.29
+  TMB + PD-L1 | matching | 80 | 19 | 0.86 | 0.76 to 0.93
+  TMB + PD-L1 | rest | 121 | 34 | 0.72 | 0.62 to 0.81
+  TMB + PD-L1 | gap (matching minus rest) | | | 0.14 | 0.01 to 0.26
+Step 17. Versions
+  LORIS repository: https://github.com/rootchang/LORIS.git at commit c608549fb81ef070e2d2c0f3f337db668d201a5a
+  SHA-256 of the data file: d7ad5c4aeb1033d9b36e520d63acfd8efdc5f6e3f5d52ae0f9abf0d6fe922218
+  Python 3.12.16, numpy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0, matplotlib 3.11.2, openpyxl 3.1.5
+Step 18. AUC on Vanguri records that match training and on the rest, scored by models refitted without the matching records (10,000 resamples each)
+  model | group | records | responders | AUC | 95% interval
+  training records used for refitting: 243
+  five inputs, refitted without matching records | matching | 80 | 19 | 0.85 | 0.75 to 0.94
+  five inputs, refitted without matching records | rest | 121 | 34 | 0.70 | 0.59 to 0.80
+  five inputs, refitted without matching records | gap (matching minus rest) | | | 0.15 | 0.01 to 0.29
+  TMB + PD-L1, refitted without matching records | matching | 80 | 19 | 0.86 | 0.77 to 0.94
+  TMB + PD-L1, refitted without matching records | rest | 121 | 34 | 0.71 | 0.61 to 0.81
+  TMB + PD-L1, refitted without matching records | gap (matching minus rest) | | | 0.15 | 0.02 to 0.27
+Step 19. Record numbering and decimal places, per sheet of the data file
+  sheet | records | SAMPLE_ID runs from 1 to the number of records, in order | most decimal places in share of genome altered
+  Chowell_train | 964 | yes | 4
+  Chowell_test | 515 | yes | 4
+  MSK1 | 453 | yes | 4
+  MSK2 | 104 | yes | 4
+  Vanguri_NSCLC | 246 | yes | 4

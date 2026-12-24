@@ -59,12 +59,12 @@ Add tumour gene expression and ask the same question: does it improve on TMB and
 ## Run it
 
 ```bash
-git clone https://github.com/rootchang/LORIS.git
-git -C LORIS checkout c608549
 pip install -r requirements.txt
 python check.py LORIS/02.Input/AllData.xlsx
 ```
 
-This prints every number above. As a check, the published formula gives an AUC of 0.768 on all of Vanguri, and the paper reports 0.77.
+If the data file is not there, the script downloads LORIS at commit c608549 into the `LORIS` folder. It stops if that folder is at any other commit. The package versions in `requirements.txt` are exact.
+
+This prints every number above and saves the same text to `results.txt`. As a check, the published formula gives an AUC of 0.768 on all of Vanguri, and the paper reports 0.77.
 
 I used an AI assistant (Claude) to help write the code and this page.
