@@ -766,6 +766,57 @@ for name, d in [("training", training), ("Vanguri", vanguri), ("MSK1", msk1)]:
     np.fill_diagonal(apart, 1)
     print(f"  {name} | {len(x)} | {(apart.min(axis=1) < 1e-9).sum()} | {(apart.min(axis=1) <= 0.0002 + 1e-9).sum()}")
 
+# ---- Step 37. Three groups of Vanguri records, with training matches counted by either rule ----
+# As Step 27, but a record that matches training by the second rule is in the training group, not in
+# "matching neither". The two refitted models here are fitted without the training records of both rules.
+train_either = in_training | second.any(axis=0)
+refitted_both = [("five inputs, refitted without the records of both rules", train(training_both, FEATURES)),
+                 ("TMB + PD-L1, refitted without the records of both rules", train(training_both, ["TMB", "PDL1_TPS(%)"]))]
+print("Step 37. AUC on Vanguri records that match training by either rule, match MSK1 or match neither (10,000 resamples each)")
+print(f"  Vanguri records matching training by either rule: {train_either.sum()}, matching MSK1: {in_msk1.sum()}, "
+      f"matching both: {(train_either & in_msk1).sum()}, matching neither: {(~train_either & ~in_msk1).sum()}")
+print(f"  training records with every input used for the two refits: {len(training_both)}")
+print("  model | group | records | responders | AUC | 95% interval")
+rng37 = np.random.default_rng(37)
+three_both = [("published formula", loris)] + refitted_both
+for name, chosen in [("matching training by either rule", train_either), ("matching MSK1", in_msk1),
+                     ("matching neither", ~train_either & ~in_msk1)]:
+    d = ready(vanguri[chosen])
+    scores = [model(d) for _, model in three_both]
+    draws = resample(d.Response.values, scores, n=10000, random=rng37)
+    for j, (model, _) in enumerate(three_both):
+        low, high = np.percentile(draws[:, j], [2.5, 97.5])
+        print(f"  {model} | {name} | {len(d)} | {d.Response.sum()} | {roc_auc_score(d.Response, scores[j]):.3f} | {low:.3f} to {high:.3f}")
+
+# ---- Step 38. LORIS and the two-input model on records that match no training record by either rule ----
+d = ready(vanguri[~train_either])
+scores = [loris(d), two_markers(d)]
+draws = resample(d.Response.values, scores, n=10000, random=np.random.default_rng(38))
+low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
+a_loris, a_two = [roc_auc_score(d.Response, x) for x in scores]
+print("Step 38. LORIS and TMB + PD-L1 on Vanguri records matching no training record by either rule (paired bootstrap, 10,000 resamples)")
+print(f"  records: {len(d)}, responders: {d.Response.sum()}")
+print(f"  LORIS {a_loris:.3f}, TMB + PD-L1 {a_two:.3f}, difference (LORIS minus TMB + PD-L1) {a_loris - a_two:+.3f} "
+      f"(95% interval {low:+.3f} to {high:+.3f})")
+
+# ---- Step 39. The main rule inside one cohort ----
+# Two records of one cohort should be two patients, so a match inside a cohort is a coincidence or a duplicate.
+print("Step 39. Main rule applied inside one cohort, each record compared with every other record of that cohort")
+print("  cohort | records | matching pairs | records in a matching pair")
+for name, d in [("training", training), ("Vanguri", vanguri), ("MSK1", msk1)]:
+    inside = find_matches(d, d)
+    inside = (inside | inside.T) & ~np.eye(len(d), dtype=bool)
+    print(f"  {name} | {len(d)} | {int(np.triu(inside, 1).sum())} | {int(inside.any(axis=0).sum())}")
+print(f"  control records compared in Step 29, written with a comma: {control_records:,}")
+
+# ---- Step 40. Values held back, for the pairs of the second rule ----
+t2r, v2r = t2.reset_index(drop=True), v2.reset_index(drop=True)
+both2 = v2r.OS_Months.notna() & t2r.OS_Months.notna()
+print("Step 40. Agreement on values not used for matching, for the pairs of the second rule")
+print(f"  survival within half a month, pairs with both recorded: {int(((v2r.OS_Months - t2r.OS_Months).abs() < 0.5)[both2].sum())} of {int(both2.sum())}")
+print(f"  response the same: {int((v2r.Response == t2r.Response).sum())} of {len(v2r)}")
+print(f"  drug class the same: {int((v2r.Drug == t2r.Drug).sum())} of {len(v2r)}")
+
 # ---- Step 36. Random removal with the authors' procedure (slow, see the note at the top) ----
 if SLOW:
     from joblib import Parallel, delayed

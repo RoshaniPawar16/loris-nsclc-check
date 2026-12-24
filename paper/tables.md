@@ -19,7 +19,15 @@ Control cohorts: the main rule between Vanguri and records that are not lung can
 | MSK1, other cancer types | 325 | 1 of 246 | 1 of 325 |
 | MSK2 | 104 | 2 of 246 | 2 of 104 |
 
-Pooled over the three controls there are 5 matching pairs in 1370 control records. The same rate applied to the 538 training records gives 2.0 pairs.
+Pooled over the three controls there are 5 matching pairs in 1,370 control records. The same rate applied to the 538 training records gives 2.0 pairs.
+
+Within one cohort: the main rule applied to every pair of records inside the same cohort.
+
+| Cohort | Records | Matching pairs | Records in a matching pair |
+|---|---|---|---|
+| Training | 538 | 1 | 2 |
+| Vanguri | 246 | 0 | 0 |
+| MSK1 | 128 | 0 | 0 |
 
 ## Table 2. Agreement of matched pairs on values not used for matching
 
@@ -108,7 +116,23 @@ Note: the data file gives drug, histology, smoking status and performance status
 
 Note: drug code 0 is taken as PD-1/PD-L1. Table 1 of the LORIS paper gives 234 such participants for Vanguri. The file has 234 records with code 0 and 12 with code 1.
 
-## Table S3. AUC on three groups of Vanguri records, by model
+## Table S3. AUC on three groups of Vanguri records, with training matches counted by either rule
+
+| Model | Group | Records | Responders | AUC | 95% interval |
+|---|---|---|---|---|---|
+| Published formula | matching neither | 87 | 25 | 0.778 | 0.665 to 0.881 |
+| Published formula | matching training by either rule | 87 | 20 | 0.837 | 0.735 to 0.925 |
+| Published formula | matching MSK1 | 27 | 8 | 0.632 | 0.398 to 0.845 |
+| Five inputs, refitted without the records of both rules | matching neither | 87 | 25 | 0.781 | 0.664 to 0.887 |
+| Five inputs, refitted without the records of both rules | matching training by either rule | 87 | 20 | 0.821 | 0.715 to 0.911 |
+| Five inputs, refitted without the records of both rules | matching MSK1 | 27 | 8 | 0.632 | 0.392 to 0.850 |
+| TMB + PD-L1, refitted without the records of both rules | matching neither | 87 | 25 | 0.770 | 0.655 to 0.871 |
+| TMB + PD-L1, refitted without the records of both rules | matching training by either rule | 87 | 20 | 0.844 | 0.750 to 0.922 |
+| TMB + PD-L1, refitted without the records of both rules | matching MSK1 | 27 | 8 | 0.625 | 0.401 to 0.830 |
+
+## Table S4. The same three groups with training matches counted by the main rule only
+
+The two refitted models here were fitted without the 89 records of the main rule.
 
 | Model | Group | Records | Responders | AUC | 95% interval |
 |---|---|---|---|---|---|
@@ -121,3 +145,5 @@ Note: drug code 0 is taken as PD-1/PD-L1. Table 1 of the LORIS paper gives 234 s
 | TMB + PD-L1, refitted without matching records | matching neither | 94 | 26 | 0.753 | 0.644 to 0.850 |
 | TMB + PD-L1, refitted without matching records | matching training | 80 | 19 | 0.860 | 0.768 to 0.936 |
 | TMB + PD-L1, refitted without matching records | matching MSK1 | 27 | 8 | 0.632 | 0.414 to 0.836 |
+
+Note: the MSK1 group holds the same records in Tables S3 and S4. Its interval for the published formula differs a little because the resamples differ.

@@ -16,7 +16,7 @@ Does this change the result? Hardly. I repeated the authors' training procedure 
 
 A model trained on fewer records can change for that reason alone, so I also removed the same number of records at random. The random change was at least as large as the observed change in 97 of 200 tries.
 
-I then scored three groups of Vanguri records with the published formula. On the 94 complete records that match neither the training data nor MSK1, the AUC was 0.763 (0.650 to 0.865). On the 80 that match training it was 0.854 (0.753 to 0.935). On the 27 that match MSK1 it was 0.632 (0.407 to 0.848). Models refitted without the matching records gave the same pattern. I do not know the cause of these differences. The MSK1 group has 8 responders, and I looked at the groups after seeing the data. I left the matching records out of the next steps.
+I then scored three groups of Vanguri records with the published formula. On the 87 complete records that match neither the training data nor MSK1, the AUC was 0.778 (0.665 to 0.881). On the 87 that match training by either rule it was 0.837 (0.735 to 0.925). On the 27 that match MSK1 it was 0.632 (0.398 to 0.845). Models refitted without the matching records gave the same pattern. I do not know the cause of these differences. The MSK1 group has 8 responders, and I looked at the groups after seeing the data. I left the matching records out of the next steps.
 
 The paper's text says the training and Vanguri patients were treated at the same hospital (MSK), so the two cohorts can have patients in common. The paper describes its test data as unseen. I found no mention of matching records in the paper or its supplementary tables.
 

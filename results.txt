@@ -270,6 +270,32 @@ Step 35. Records above the 0.001 floor that share their share of genome altered 
   training | 493 | 88 | 198
   Vanguri | 227 | 10 | 58
   MSK1 | 114 | 0 | 20
+Step 37. AUC on Vanguri records that match training by either rule, match MSK1 or match neither (10,000 resamples each)
+  Vanguri records matching training by either rule: 98, matching MSK1: 32, matching both: 0, matching neither: 116
+  training records with every input used for the two refits: 236
+  model | group | records | responders | AUC | 95% interval
+  published formula | matching training by either rule | 87 | 20 | 0.837 | 0.735 to 0.925
+  five inputs, refitted without the records of both rules | matching training by either rule | 87 | 20 | 0.821 | 0.715 to 0.911
+  TMB + PD-L1, refitted without the records of both rules | matching training by either rule | 87 | 20 | 0.844 | 0.750 to 0.922
+  published formula | matching MSK1 | 27 | 8 | 0.632 | 0.398 to 0.845
+  five inputs, refitted without the records of both rules | matching MSK1 | 27 | 8 | 0.632 | 0.392 to 0.850
+  TMB + PD-L1, refitted without the records of both rules | matching MSK1 | 27 | 8 | 0.625 | 0.401 to 0.830
+  published formula | matching neither | 87 | 25 | 0.778 | 0.665 to 0.881
+  five inputs, refitted without the records of both rules | matching neither | 87 | 25 | 0.781 | 0.664 to 0.887
+  TMB + PD-L1, refitted without the records of both rules | matching neither | 87 | 25 | 0.770 | 0.655 to 0.871
+Step 38. LORIS and TMB + PD-L1 on Vanguri records matching no training record by either rule (paired bootstrap, 10,000 resamples)
+  records: 114, responders: 33
+  LORIS 0.715, TMB + PD-L1 0.723, difference (LORIS minus TMB + PD-L1) -0.008 (95% interval -0.058 to +0.042)
+Step 39. Main rule applied inside one cohort, each record compared with every other record of that cohort
+  cohort | records | matching pairs | records in a matching pair
+  training | 538 | 1 | 2
+  Vanguri | 246 | 0 | 0
+  MSK1 | 128 | 0 | 0
+  control records compared in Step 29, written with a comma: 1,370
+Step 40. Agreement on values not used for matching, for the pairs of the second rule
+  survival within half a month, pairs with both recorded: 5 of 5
+  response the same: 9 of 9
+  drug class the same: 8 of 9
 Step 36. AUC change on Vanguri after removing complete training records at random, with the authors' procedure
   saved output of: python check.py LORIS/02.Input/AllData.xlsx --authors-random
   complete training records removed at random each time: 81, repeats: 200

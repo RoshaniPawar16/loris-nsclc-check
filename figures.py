@@ -96,12 +96,13 @@ for start_text, label in [("all training records |", "Trained on all training re
     low, high = numbers(c[3])
     rows2.append((label, float(c[2]), float(low), float(high), c[2]))
 for model, title in [("published formula", "LORIS, published formula"),
-                     ("five inputs, refitted without matching records", "Five-input model, refitted without the 89"),
-                     ("TMB + PD-L1, refitted without matching records", "Two-input model, refitted without the 89")]:
+                     ("five inputs, refitted without the records of both rules", "Five-input model, refitted without the records of both rules"),
+                     ("TMB + PD-L1, refitted without the records of both rules", "Two-input model, refitted without the records of both rules")]:
     rows2.append(("heading", title))
-    for group, label in [("matching neither", "Records matching neither cohort"), ("matching training", "Records matching training"),
+    for group, label in [("matching neither", "Records matching neither cohort"),
+                         ("matching training by either rule", "Records matching training by either rule"),
                          ("matching MSK1", "Records matching MSK1")]:
-        c = cells(27, f"{model} | {group} |")
+        c = cells(37, f"{model} | {group} |")
         low, high = numbers(c[5])
         rows2.append((f"{label} ({c[2]} records, {c[3]} responders)", float(c[4]), float(low), float(high), c[4]))
 
@@ -150,8 +151,14 @@ out += ["## Table 1. Vanguri records matching a training record, and the control
 for start in ["Chowell, other cancer types", "MSK1, other cancer types", "MSK2 |"]:
     out.append("| " + " | ".join(cells(11, start)) + " |")
 pooled = numbers(find(29, "matching pairs:")) + numbers(find(29, "the same rate applied"))
-out += ["", f"Pooled over the three controls there are {pooled[0]} matching pairs in {pooled[1]} control records. "
-        f"The same rate applied to the {pooled[2]} training records gives {pooled[3]} pairs."]
+with_comma = find(39, "control records compared in Step 29").split(": ")[1]
+out += ["", f"Pooled over the three controls there are {pooled[0]} matching pairs in {with_comma} control records. "
+        f"The same rate applied to the {pooled[2]} training records gives {pooled[3]} pairs.", "",
+        "Within one cohort: the main rule applied to every pair of records inside the same cohort.", "",
+        "| Cohort | Records | Matching pairs | Records in a matching pair |", "|---|---|---|---|"]
+for start, label in [("training |", "Training"), ("Vanguri |", "Vanguri"), ("MSK1 |", "MSK1")]:
+    c = cells(39, start)
+    out.append(f"| {label} | {c[1]} | {c[2]} | {c[3]} |")
 
 out += ["", "## Table 2. Agreement of matched pairs on values not used for matching", "",
         "| Value | Rule | Vanguri and training pairs | Vanguri and MSK1 pairs |", "|---|---|---|---|"]
@@ -220,12 +227,22 @@ sup += ["", "Note: the data file gives drug, histology, smoking status and perfo
         "They are shown as codes.", "",
         f"Note: drug code 0 is taken as PD-1/PD-L1. Table 1 of the LORIS paper gives {drug[1]} such participants for Vanguri. "
         f"The file has {drug[1]} records with code 0 and {drug[3]} with code 1.", "",
-        "## Table S3. AUC on three groups of Vanguri records, by model", "",
+        "## Table S3. AUC on three groups of Vanguri records, with training matches counted by either rule", "",
+        "| Model | Group | Records | Responders | AUC | 95% interval |", "|---|---|---|---|---|---|"]
+for model in ["published formula", "five inputs, refitted without the records of both rules",
+              "TMB + PD-L1, refitted without the records of both rules"]:
+    for group in ["matching neither", "matching training by either rule", "matching MSK1"]:
+        c = cells(37, f"{model} | {group} |")
+        sup.append("| " + " | ".join([c[0][0].upper() + c[0][1:]] + c[1:]) + " |")
+sup += ["", "## Table S4. The same three groups with training matches counted by the main rule only", "",
+        "The two refitted models here were fitted without the 89 records of the main rule.", "",
         "| Model | Group | Records | Responders | AUC | 95% interval |", "|---|---|---|---|---|---|"]
 for model in ["published formula", "five inputs, refitted without matching records", "TMB + PD-L1, refitted without matching records"]:
     for group in ["matching neither", "matching training", "matching MSK1"]:
         c = cells(27, f"{model} | {group} |")
         sup.append("| " + " | ".join([c[0][0].upper() + c[0][1:]] + c[1:]) + " |")
+sup += ["", "Note: the MSK1 group holds the same records in Tables S3 and S4. "
+        "Its interval for the published formula differs a little because the resamples differ."]
 (OUT / "tables.md").write_text("\n".join(out + [""] + sup) + "\n")
 
 
