@@ -64,4 +64,4 @@ Median with quartiles in brackets.
 | Sequencing panel IMPACT410 | 21 of 89 | 32 of 157 |
 | Sequencing panel IMPACT468 | 68 of 89 | 119 of 157 |
 
-Note: the data file codes sex as 0 or 1 and does not say which is which. "Female" is inferred: Table 1 of the LORIS paper gives 134 female and 112 male participants for Vanguri, and the file has 134 records with code 0 and 112 with code 1.
+Note: the data file codes sex as 0 or 1 and does not say which is which. I inferred that code 0 is female. Table 1 of the LORIS paper gives 134 female and 112 male participants for Vanguri. The file has 134 records with code 0 and 112 with code 1.

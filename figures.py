@@ -179,9 +179,9 @@ for start, label in [("records |", "Records"), ("responders |", "Responders"), (
     c = cells(14, start)
     out.append(f"| {label} | {c[1]} | {c[2]} |")
 codes = numbers(find(14, "sex codes in all Vanguri records").split(":", 1)[1])
-out += ["", f"Note: the data file codes sex as 0 or 1 and does not say which is which. \"Female\" is inferred: Table 1 of "
-        f"the LORIS paper gives {codes[1]} female and {codes[3]} male participants for Vanguri, and the file has "
-        f"{codes[1]} records with code 0 and {codes[3]} with code 1."]
+out += ["", f"Note: the data file codes sex as 0 or 1 and does not say which is which. I inferred that code 0 is female. "
+        f"Table 1 of the LORIS paper gives {codes[1]} female and {codes[3]} male participants for Vanguri. "
+        f"The file has {codes[1]} records with code 0 and {codes[3]} with code 1."]
 (OUT / "tables.md").write_text("\n".join(out) + "\n")
 
 # Copy the tables into the paper, replacing whatever sits between the two markers
