@@ -16,7 +16,9 @@ BANNED = ["delve", "leverage", "showcase", "comprehensive", "robust", "novel", "
           "error", "fails", "failed to", "missed", "claimed", "asserted", "same patients"]
 
 text = Path("paper/paper.md").read_text()
-body, references = text.split("## References")
+before, after = text.split("## References")
+references, _, rest = after.partition("\n## ")
+body = before + ("\n## " + rest if rest else "")  # everything except the reference list
 results = Path("results.txt").read_text().splitlines()
 
 print("1. Banned words (whole text, references included)")
@@ -54,10 +56,10 @@ total = 0
 for section in re.split(r"\n## ", text)[1:]:
     name, _, content = section.partition("\n")
     n = len(re.findall(r"[A-Za-z0-9][\w.,'%+()/-]*", content))
-    if name not in ("References", "Statements", "Tables"):
+    if name not in ("References", "Statements", "Tables", "Supplementary methods and results"):
         total += n
     print(f"   {name}: {n}")
-print(f"   total without Statements, Tables and References: {total}")
+print(f"   main text (without Statements, Tables, References and the Supplement): {total}")
 
 print("5. Numbers in the body and the lines of results.txt that contain them")
 seen = []

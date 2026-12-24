@@ -3,8 +3,8 @@ Make the figures and tables of the paper from results.txt.
 
 Run:  python figures.py
 Reads results.txt (written by check.py) and writes paper/figure1.png, paper/figure2.png
-and paper/tables.md. It also copies the tables into paper/paper.md, between the two
-"tables" markers. Every number shown is read from results.txt. Nothing is computed here.
+and paper/tables.md. It also copies the tables into paper/paper.md, between the "tables"
+markers (main tables) and the "supplement-tables" markers (supplementary tables). Every number shown is read from results.txt. Nothing is computed here.
 """
 import re
 from pathlib import Path
@@ -132,34 +132,26 @@ fig.savefig(OUT / "figure2.png", dpi=300, bbox_inches="tight")
 plt.close(fig)
 
 # ---- Tables ----
+# "out" holds the main tables and "sup" the supplementary tables. Both go into paper/tables.md.
 out = ["# Tables", "", "Made by figures.py from results.txt. Do not edit by hand.", ""]
 
-out += ["## Table 1. Vanguri records matching a training record, by matching rule", "",
-        "Sex must be the same under every rule. Chance is the count after shuffling the share of genome altered "
-        "among the Vanguri records, 1,000 times.", "",
-        "| Rule | Share of genome altered within | TMB within | Albumin within | Matches (of "
-        f"{vanguri_all}) | Chance, average | Chance, most |", "|---|---|---|---|---|---|---|"]
-for step, start, label in [(5, "main rule |", "Main rule"), (5, "identical |", "Identical values"),
-                           (5, "half |", "Tolerances halved"), (5, "doubled |", "Tolerances doubled"),
-                           (5, "five times wider |", "Tolerances five times wider"),
-                           (5, "main rule without albumin |", "Main rule without albumin"),
-                           (10, "main rule without TMB |", "Main rule without TMB")]:
-    c = cells(step, start)
-    out.append(f"| {label} | " + " | ".join(c[1:]) + " |")
-allowance = numbers(find(10, "with a rounding allowance").split(":", 1)[1])
-out += ["", f"With a rounding allowance of 1e-9 on the genome tolerance, the main rule gives {allowance[1]} "
-        f"and the main rule without TMB gives {allowance[0]}.", "",
+second = [numbers(find(31, start).split(":", 1)[1]) for start in ("pairs:", "chance, 1,000 shuffles of TMB")]
+main_rule = cells(5, "main rule |")
+out += ["## Table 1. Vanguri records matching a training record, and the control cohorts", "",
+        "Chance is the count after shuffling one value among the Vanguri records, 1,000 times.", "",
+        f"| Rule | Vanguri records matching (of {vanguri_all}) | Value shuffled | Chance, average | Chance, most |",
+        "|---|---|---|---|---|",
+        f"| Main rule: sex the same, TMB within {main_rule[2]}, albumin within {main_rule[3]}, share of genome altered "
+        f"within {main_rule[1]} | {main_rule[4]} | Share of genome altered | {main_rule[5]} | {main_rule[6]} |",
+        f"| Second rule, for training records at or below the 0.001 floor: the four values agree and ages are within 1 year "
+        f"| {second[0][0]} more | TMB | {second[1][0]} | {second[1][1]} |", "",
         "Control cohorts: the main rule between Vanguri and records that are not lung cancer.", "",
         "| Control | Records compared | Vanguri records with a match | Control records matched |", "|---|---|---|---|"]
 for start in ["Chowell, other cancer types", "MSK1, other cancer types", "MSK2 |"]:
     out.append("| " + " | ".join(cells(11, start)) + " |")
 pooled = numbers(find(29, "matching pairs:")) + numbers(find(29, "the same rate applied"))
-second = [numbers(find(31, start).split(":", 1)[1]) for start in ("pairs:", "chance, 1,000 shuffles of TMB")]
 out += ["", f"Pooled over the three controls there are {pooled[0]} matching pairs in {pooled[1]} control records. "
-        f"The same rate applied to the {pooled[2]} training records gives {pooled[3]} pairs.", "",
-        "Note: under \"Identical values\", two values count as identical if they differ by less than 1e-9.", "",
-        f"Second rule, for training records at or below the 0.001 floor: the four values agree and ages are within 1 year. "
-        f"It matches {second[0][0]} further pairs. Shuffling TMB 1,000 times gave {second[1][0]} pairs on average and {second[1][1]} at most."]
+        f"The same rate applied to the {pooled[2]} training records gives {pooled[3]} pairs."]
 
 out += ["", "## Table 2. Agreement of matched pairs on values not used for matching", "",
         "| Value | Rule | Vanguri and training pairs | Vanguri and MSK1 pairs |", "|---|---|---|---|"]
@@ -177,8 +169,8 @@ for pairs in ("Vanguri and training", "Vanguri and MSK1"):
     out += ["", f"Age difference in whole years, {pairs} pairs: "
             + cells(12, f"{pairs} | age difference in whole years")[1].split(": ", 1)[1] + "."]
 
-out += ["", "## Table 3. Vanguri records that match a training record and those that do not", "",
-        "Median with quartiles in brackets.", "",
+out += ["", "## Table 3. Vanguri records that match a training record by the main rule and those that do not", "",
+        "Median with quartiles in brackets. Rows given as number codes are in Table S2.", "",
         "| Characteristic | Matching training | Not matching training |", "|---|---|---|"]
 for start, label in [("records |", "Records"), ("responders |", "Responders"), ("age in years |", "Age in years"),
                      ("female (Sex code 0) |", "Female"), ("PD-L1 recorded |", "PD-L1 recorded"),
@@ -188,28 +180,67 @@ for start, label in [("records |", "Records"), ("responders |", "Responders"), (
                      ("sequencing panel IMPACT468 |", "Sequencing panel IMPACT468")]:
     c = cells(14, start)
     out.append(f"| {label} | {c[1]} | {c[2]} |")
-more = [line for line in steps[30] if line.count("|") == 2 and not line.startswith("characteristic")]
-for line in more:
-    c = [x.strip() for x in line.split("|")]
-    out.append(f"| {c[0][0].upper() + c[0][1:]} | {c[1]} | {c[2]} |")
+more = [[x.strip() for x in line.split("|")] for line in steps[30] if line.count("|") == 2 and not line.startswith("characteristic")]
+for c in more:
+    if " code " not in c[0]:
+        out.append(f"| {c[0][0].upper() + c[0][1:]} | {c[1]} | {c[2]} |")
 codes = numbers(find(14, "sex codes in all Vanguri records").split(":", 1)[1])
 out += ["", f"Note: the data file codes sex as 0 or 1 and does not say which is which. I inferred that code 0 is female. "
         f"Table 1 of the LORIS paper gives {codes[1]} female and {codes[3]} male participants for Vanguri. "
         f"The file has {codes[1]} records with code 0 and {codes[3]} with code 1.", "",
-        "Note: the data file gives drug, histology, smoking status and performance status as number codes without a key. "
-        "They are shown as codes.", "",
         "Note: the main rule cannot match a share of genome altered at or below 0.001. "
         "So the matching group is selected on that value by the rule.", "",
         "No statistical test was run on any characteristic."]
-(OUT / "tables.md").write_text("\n".join(out) + "\n")
 
-# Copy the tables into the paper, replacing whatever sits between the two markers
+# ---- Supplementary tables ----
+sup = ["# Supplementary tables", "",
+       "## Table S1. Vanguri records matching a training record under other rules", "",
+       "Sex must be the same under every rule. Chance is the count after shuffling the share of genome altered "
+       "among the Vanguri records, 1,000 times.", "",
+       "| Rule | Share of genome altered within | TMB within | Albumin within | Matches (of "
+       f"{vanguri_all}) | Chance, average | Chance, most |", "|---|---|---|---|---|---|---|"]
+for step, start, label in [(5, "main rule |", "Main rule"), (5, "identical |", "Identical values"),
+                           (5, "half |", "Tolerances halved"), (5, "doubled |", "Tolerances doubled"),
+                           (5, "five times wider |", "Tolerances five times wider"),
+                           (5, "main rule without albumin |", "Main rule without albumin"),
+                           (10, "main rule without TMB |", "Main rule without TMB")]:
+    c = cells(step, start)
+    sup.append(f"| {label} | " + " | ".join(c[1:]) + " |")
+allowance = numbers(find(10, "with a rounding allowance").split(":", 1)[1])
+sup += ["", f"With a rounding allowance of 1e-9 on the genome tolerance, the main rule gives {allowance[1]} "
+        f"and the main rule without TMB gives {allowance[0]}.", "",
+        "Note: under \"Identical values\", two values count as identical if they differ by less than 1e-9.", "",
+        "## Table S2. Characteristics given as number codes, for the two groups of Table 3", "",
+        "| Characteristic | Matching training | Not matching training |", "|---|---|---|"]
+for c in more:
+    if " code " in c[0]:
+        sup.append(f"| {c[0][0].upper() + c[0][1:]} | {c[1]} | {c[2]} |")
+drug = numbers(find(30, "drug codes in all Vanguri records").split(":", 1)[1])
+sup += ["", "Note: the data file gives drug, histology, smoking status and performance status as number codes without a key. "
+        "They are shown as codes.", "",
+        f"Note: drug code 0 is taken as PD-1/PD-L1. Table 1 of the LORIS paper gives {drug[1]} such participants for Vanguri. "
+        f"The file has {drug[1]} records with code 0 and {drug[3]} with code 1.", "",
+        "## Table S3. AUC on three groups of Vanguri records, by model", "",
+        "| Model | Group | Records | Responders | AUC | 95% interval |", "|---|---|---|---|---|---|"]
+for model in ["published formula", "five inputs, refitted without matching records", "TMB + PD-L1, refitted without matching records"]:
+    for group in ["matching neither", "matching training", "matching MSK1"]:
+        c = cells(27, f"{model} | {group} |")
+        sup.append("| " + " | ".join([c[0][0].upper() + c[0][1:]] + c[1:]) + " |")
+(OUT / "tables.md").write_text("\n".join(out + [""] + sup) + "\n")
+
+
+def inline(lines: list[str]) -> str:
+    """Table headings as bold lines, for use inside the paper."""
+    return "\n".join(line.replace("## Table", "**Table") + ("**" if line.startswith("## Table") else "") for line in lines)
+
+
+# Copy the tables into the paper, replacing whatever sits between each pair of markers
 paper = OUT / "paper.md"
 if paper.exists():
-    start, end = "<!-- tables:start -->", "<!-- tables:end -->"
     text = paper.read_text()
-    if start in text and end in text:
-        inline = "\n".join(line.replace("## Table", "**Table") + ("**" if line.startswith("## Table") else "")
-                           for line in out[4:])
-        paper.write_text(text.split(start)[0] + start + "\n" + inline + "\n" + end + text.split(end)[1])
+    for name, lines in [("tables", out[4:]), ("supplement-tables", sup[2:])]:
+        start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+        if start in text and end in text:
+            text = text.split(start)[0] + start + "\n" + inline(lines) + "\n" + end + text.split(end)[1]
+    paper.write_text(text)
 print("Wrote paper/figure1.png, paper/figure2.png and paper/tables.md, and updated the tables in paper/paper.md")

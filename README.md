@@ -6,13 +6,19 @@ Paper: [Chang et al., *Nature Cancer* 2024](https://doi.org/10.1038/s43018-024-0
 
 ## Step 1: Are the test patients really new?
 
-A test only counts if the model has not seen the patients before, so I checked this first. Patient IDs are renumbered in the shared file, so I compared values instead: share of the genome altered, TMB, albumin and sex. I chose these because both files record them, and share of the genome altered is given to four decimal places, so two different patients rarely have the same value. Two records match if sex is the same, TMB is within 0.05, albumin within 0.1 and share of genome altered within 0.0002. Records with almost no genome alteration can't be matched this way, so the count is a minimum.
+A test only counts if the model has not seen the patients before, so I checked this first. Patient IDs are renumbered in the shared file, so I compared values instead: share of the genome altered, TMB, albumin and sex. I chose these because both files record them. Share of the genome altered is given to four decimal places, but it does not identify a record on its own: 88 of 493 training records share their value with another training record. So the rule needs all four values. Two records match if sex is the same, TMB is within 0.05, albumin within 0.1 and share of genome altered within 0.0002. Training records with a share at or below 0.001 are left out of this rule, because many records have a share of zero.
 
-**89 of the 246 records in the Vanguri test set match a training record.** Chance would give about 1. Survival time, which I did not use for matching, agrees within half a month in 55 of the 56 pairs that have it.
+**89 of the 246 records in the Vanguri test set match a training record.** Shuffling the share of genome altered gave 1.1 matches on average. Survival time, which I did not use for matching, agrees within half a month in 55 of the 56 pairs that have it.
 
-Does this change the result? Barely. Training without the shared records moves the AUC on Vanguri from 0.765 to 0.761. (AUC is the chance that the score ranks a responder above a non-responder: 0.5 is guessing, 1 is perfect.) LORIS does score higher on the shared records (0.85) than on the rest (0.70), but the two-input model shows the same gap (0.86 and 0.72). Since retraining changed so little, this looks more like a difference between the patients than memorising. I still left those records out of the next steps.
+A second rule covers the training records left out above: the four values agree and the ages are within one year. It matches 9 more Vanguri records. Shuffling TMB gave 0.3 such pairs on average. Together the two rules match 98 of the 246 records.
 
-The paper's text says the training and Vanguri patients were treated at the same hospital (MSK), so shared patients are plausible. The paper describes its test data as unseen. I found no mention of shared patients in the paper, its reporting summary or its supplementary tables.
+Does this change the result? Hardly. I repeated the authors' training procedure (10,000 random splits, averaged), and on all training records it gave the published weights to four decimal places. The AUC on Vanguri was 0.767 trained on all records and 0.764 without the 89 matching records. The change was 0.003 (95% interval -0.009 to 0.016). Without all 98 it was 0.763. (AUC is the chance that the score ranks a responder above a non-responder: 0.5 is guessing, 1 is perfect.)
+
+A model trained on fewer records can change for that reason alone, so I also removed the same number of records at random. The random change was at least as large as the observed change in 97 of 200 tries.
+
+I then scored three groups of Vanguri records with the published formula. On the 94 complete records that match neither the training data nor MSK1, the AUC was 0.763 (0.650 to 0.865). On the 80 that match training it was 0.854 (0.753 to 0.935). On the 27 that match MSK1 it was 0.632 (0.407 to 0.848). Models refitted without the matching records gave the same pattern. I do not know the cause of these differences. The MSK1 group has 8 responders, and I looked at the groups after seeing the data. I left the matching records out of the next steps.
+
+The paper's text says the training and Vanguri patients were treated at the same hospital (MSK), so the two cohorts can have patients in common. The paper describes its test data as unseen. I found no mention of matching records in the paper or its supplementary tables.
 
 ## Step 2: Does it beat a simpler model?
 
@@ -27,7 +33,7 @@ TMB and PD-L1 are already used in clinics. If five inputs are worth collecting, 
 | MSK1 | 74 (14) | 0.658 | 0.634 | +0.024 (-0.045 to +0.104) |
 | Vanguri, not in training | 121 (34) | 0.705 | 0.720 | -0.015 (-0.066 to +0.035) |
 
-**I found no clear gain from the three extra inputs.** In Shim, LORIS was borderline worse. Overall this agrees with the authors' own comparison (Extended Data Fig. 6d), where no difference was significant. They also report that the two-input model was worse at separating patients by survival, which I did not test.
+**I found no clear gain from the three extra inputs.** The 95% intervals for the difference are -0.066 to -0.001 in Shim, -0.015 to +0.039 in Ravi, -0.045 to +0.104 in MSK1 and -0.066 to +0.035 in Vanguri. On Shim the interval excludes zero, with the two-input model higher. I made four comparisons and applied no correction for that. On the Vanguri records, this agrees with the authors' own comparison (Extended Data Fig. 6d). They also report that the two-input model was worse at separating patients by survival, which I did not test.
 
 ## Step 3: So what is the score using?
 
@@ -47,8 +53,8 @@ n/a: albumin and NLR were not available for Ravi, so the authors filled in one a
 ## What this does not show
 
 - That LORIS is wrong. The test sets are small, so a modest gain could be missed.
-- That the matching records are definitely the same people. The data are anonymised.
-- That the test sets are fully separate. Vanguri and MSK1 also share at least 32 records, and Shim and Ravi lack the values needed to check.
+- That a matching pair of records describes one person. The data are anonymised.
+- That the test sets are fully separate. 32 Vanguri records also match an MSK1 record, and Shim and Ravi lack the values needed to check.
 - Anything about patients without a PD-L1 result. They are left out, as in the original model.
 - Whether the extra inputs help predict survival. I only looked at response.
 
@@ -65,7 +71,7 @@ python check.py LORIS/02.Input/AllData.xlsx
 
 If the data file is not there, the script downloads LORIS at commit c608549 into the `LORIS` folder. It stops if that folder is at any other commit. The package versions in `requirements.txt` are exact.
 
-This prints every number above and saves the same text to `results.txt`. As a check, the published formula gives an AUC of 0.768 on all of Vanguri, and the paper reports 0.77.
+This prints every number above and saves the same text to `results.txt`. It takes about four minutes. One slow step (random removal with the authors' procedure) runs with `python check.py LORIS/02.Input/AllData.xlsx --authors-random` and saves its lines to `random_removal_authors.txt`. As a check, the published formula gives an AUC of 0.768 on all of Vanguri, and the paper reports 0.77.
 
 ## Licence
 

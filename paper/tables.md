@@ -2,21 +2,14 @@
 
 Made by figures.py from results.txt. Do not edit by hand.
 
-## Table 1. Vanguri records matching a training record, by matching rule
+## Table 1. Vanguri records matching a training record, and the control cohorts
 
-Sex must be the same under every rule. Chance is the count after shuffling the share of genome altered among the Vanguri records, 1,000 times.
+Chance is the count after shuffling one value among the Vanguri records, 1,000 times.
 
-| Rule | Share of genome altered within | TMB within | Albumin within | Matches (of 246) | Chance, average | Chance, most |
-|---|---|---|---|---|---|---|
-| Main rule | 0.0002 | 0.05 | 0.1 | 89 | 1.1 | 5 |
-| Identical values | 0 | 0 | 0 | 88 | 0.4 | 4 |
-| Tolerances halved | 0.0001 | 0.025 | 0.05 | 88 | 0.6 | 4 |
-| Tolerances doubled | 0.0004 | 0.1 | 0.2 | 92 | 3.0 | 9 |
-| Tolerances five times wider | 0.001 | 0.25 | 0.5 | 96 | 12.0 | 26 |
-| Main rule without albumin | 0.0002 | 0.05 | not used | 91 | 3.8 | 10 |
-| Main rule without TMB | 0.0002 | not used | 0.1 | 98 | 23.0 | 39 |
-
-With a rounding allowance of 1e-9 on the genome tolerance, the main rule gives 89 and the main rule without TMB gives 102.
+| Rule | Vanguri records matching (of 246) | Value shuffled | Chance, average | Chance, most |
+|---|---|---|---|---|
+| Main rule: sex the same, TMB within 0.05, albumin within 0.1, share of genome altered within 0.0002 | 89 | Share of genome altered | 1.1 | 5 |
+| Second rule, for training records at or below the 0.001 floor: the four values agree and ages are within 1 year | 9 more | TMB | 0.3 | 3 |
 
 Control cohorts: the main rule between Vanguri and records that are not lung cancer.
 
@@ -27,10 +20,6 @@ Control cohorts: the main rule between Vanguri and records that are not lung can
 | MSK2 | 104 | 2 of 246 | 2 of 104 |
 
 Pooled over the three controls there are 5 matching pairs in 1370 control records. The same rate applied to the 538 training records gives 2.0 pairs.
-
-Note: under "Identical values", two values count as identical if they differ by less than 1e-9.
-
-Second rule, for training records at or below the 0.001 floor: the four values agree and ages are within 1 year. It matches 9 further pairs. Shuffling TMB 1,000 times gave 0.3 pairs on average and 3 at most.
 
 ## Table 2. Agreement of matched pairs on values not used for matching
 
@@ -52,9 +41,9 @@ Age difference in whole years, Vanguri and training pairs: 0 years: 44, 1 years:
 
 Age difference in whole years, Vanguri and MSK1 pairs: 0 years: 8, 1 years: 8, 2 years: 15, 11 years: 1.
 
-## Table 3. Vanguri records that match a training record and those that do not
+## Table 3. Vanguri records that match a training record by the main rule and those that do not
 
-Median with quartiles in brackets.
+Median with quartiles in brackets. Rows given as number codes are in Table S2.
 
 | Characteristic | Matching training | Not matching training |
 |---|---|---|
@@ -72,6 +61,37 @@ Median with quartiles in brackets.
 | Albumin | 3.7 (3.4 to 4.1) | 3.8 (3.4 to 4.1) |
 | NLR | 4.8 (3.4 to 7.0) | 5.0 (3.6 to 7.6) |
 | Share of genome altered | 0.1299 (0.0514 to 0.3165) | 0.1261 (0.0123 to 0.3254) |
+
+Note: the data file codes sex as 0 or 1 and does not say which is which. I inferred that code 0 is female. Table 1 of the LORIS paper gives 134 female and 112 male participants for Vanguri. The file has 134 records with code 0 and 112 with code 1.
+
+Note: the main rule cannot match a share of genome altered at or below 0.001. So the matching group is selected on that value by the rule.
+
+No statistical test was run on any characteristic.
+
+# Supplementary tables
+
+## Table S1. Vanguri records matching a training record under other rules
+
+Sex must be the same under every rule. Chance is the count after shuffling the share of genome altered among the Vanguri records, 1,000 times.
+
+| Rule | Share of genome altered within | TMB within | Albumin within | Matches (of 246) | Chance, average | Chance, most |
+|---|---|---|---|---|---|---|
+| Main rule | 0.0002 | 0.05 | 0.1 | 89 | 1.1 | 5 |
+| Identical values | 0 | 0 | 0 | 88 | 0.4 | 4 |
+| Tolerances halved | 0.0001 | 0.025 | 0.05 | 88 | 0.6 | 4 |
+| Tolerances doubled | 0.0004 | 0.1 | 0.2 | 92 | 3.0 | 9 |
+| Tolerances five times wider | 0.001 | 0.25 | 0.5 | 96 | 12.0 | 26 |
+| Main rule without albumin | 0.0002 | 0.05 | not used | 91 | 3.8 | 10 |
+| Main rule without TMB | 0.0002 | not used | 0.1 | 98 | 23.0 | 39 |
+
+With a rounding allowance of 1e-9 on the genome tolerance, the main rule gives 89 and the main rule without TMB gives 102.
+
+Note: under "Identical values", two values count as identical if they differ by less than 1e-9.
+
+## Table S2. Characteristics given as number codes, for the two groups of Table 3
+
+| Characteristic | Matching training | Not matching training |
+|---|---|---|
 | Drug code 0 | 83 of 89 | 151 of 157 |
 | Drug code 1 | 6 of 89 | 6 of 157 |
 | Histology code 1 | 65 of 89 | 120 of 157 |
@@ -84,10 +104,20 @@ Median with quartiles in brackets.
 | Performance status code 2 | 9 of 89 | 15 of 157 |
 | Performance status code 3 | 0 of 89 | 1 of 157 |
 
-Note: the data file codes sex as 0 or 1 and does not say which is which. I inferred that code 0 is female. Table 1 of the LORIS paper gives 134 female and 112 male participants for Vanguri. The file has 134 records with code 0 and 112 with code 1.
-
 Note: the data file gives drug, histology, smoking status and performance status as number codes without a key. They are shown as codes.
 
-Note: the main rule cannot match a share of genome altered at or below 0.001. So the matching group is selected on that value by the rule.
+Note: drug code 0 is taken as PD-1/PD-L1. Table 1 of the LORIS paper gives 234 such participants for Vanguri. The file has 234 records with code 0 and 12 with code 1.
 
-No statistical test was run on any characteristic.
+## Table S3. AUC on three groups of Vanguri records, by model
+
+| Model | Group | Records | Responders | AUC | 95% interval |
+|---|---|---|---|---|---|
+| Published formula | matching neither | 94 | 26 | 0.763 | 0.650 to 0.865 |
+| Published formula | matching training | 80 | 19 | 0.854 | 0.753 to 0.935 |
+| Published formula | matching MSK1 | 27 | 8 | 0.632 | 0.407 to 0.848 |
+| Five inputs, refitted without matching records | matching neither | 94 | 26 | 0.762 | 0.650 to 0.866 |
+| Five inputs, refitted without matching records | matching training | 80 | 19 | 0.850 | 0.748 to 0.933 |
+| Five inputs, refitted without matching records | matching MSK1 | 27 | 8 | 0.605 | 0.375 to 0.826 |
+| TMB + PD-L1, refitted without matching records | matching neither | 94 | 26 | 0.753 | 0.644 to 0.850 |
+| TMB + PD-L1, refitted without matching records | matching training | 80 | 19 | 0.860 | 0.768 to 0.936 |
+| TMB + PD-L1, refitted without matching records | matching MSK1 | 27 | 8 | 0.632 | 0.414 to 0.836 |
