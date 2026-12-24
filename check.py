@@ -500,4 +500,14 @@ sizes = [len(pd.read_excel(DATA, sheet_name=sheet)) for sheet in sheets]
 print("Step 23. Records in each immunotherapy cohort sheet of the data file, all cancer types")
 print("  " + ", ".join(f"{sheet} {n}" for sheet, n in zip(sheets, sizes)))
 print(f"  sum over the {len(sheets)} sheets: {sum(sizes):,}")
+
+# ---- Step 24. Interval for LORIS minus the two-input model on the non-matching records ----
+# The same records and scores as Step 20. Both scores are computed on each resample, so the interval
+# is for the paired difference. It replaces the two-decimal interval in the last row of Step 2.
+d = ready(vanguri[~in_training])
+draws = resample(d.Response.values, [loris(d), two_markers(d)], n=10000, random=np.random.default_rng(24))
+low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
+print("Step 24. LORIS minus TMB + PD-L1 on Vanguri records not matching training (paired bootstrap, 10,000 resamples)")
+print(f"  records: {len(d)}, responders: {d.Response.sum()}")
+print(f"  difference (LORIS minus TMB + PD-L1): {auc_loris - auc_two:+.3f} (95% interval {low:+.3f} to {high:+.3f})")
 results_file.close()

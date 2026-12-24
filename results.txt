@@ -172,3 +172,6 @@ Step 22. Tolerances of the main rule as written in the code
 Step 23. Records in each immunotherapy cohort sheet of the data file, all cancer types
   Chowell_train 964, Chowell_test 515, MSK1 453, MSK2 104, Kato_panCancer 35, Shim_NSCLC 198, Vanguri_NSCLC 246, Ravi_NSCLC 309, Pradat_panCancer 57
   sum over the 9 sheets: 2,881
+Step 24. LORIS minus TMB + PD-L1 on Vanguri records not matching training (paired bootstrap, 10,000 resamples)
+  records: 121, responders: 34
+  difference (LORIS minus TMB + PD-L1): -0.015 (95% interval -0.066 to +0.035)
