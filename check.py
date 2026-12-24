@@ -6,12 +6,19 @@ Prints every number in the README and the paper, saves the same text to results.
 and saves figure.png. Takes a few minutes.
 
 If the data file is not there, the script downloads the LORIS repository at the fixed
-commit below. It stops if the LORIS folder is at any other commit.
+commit below. It stops if the LORIS folder is at any other commit, if a package version
+differs from requirements.txt, or if the data file is not the expected one.
+
+One step is too slow for the normal run (about 25 minutes on eight processors):
+    python check.py LORIS/02.Input/AllData.xlsx --authors-random
+runs it and saves its lines to random_removal_authors.txt. The normal run then prints
+those saved lines as Step 36, so results.txt still holds every number.
 """
 import builtins
 import hashlib
 import importlib.metadata
 import inspect
+import os
 import platform
 import subprocess
 import sys
@@ -30,7 +37,11 @@ from sklearn.preprocessing import StandardScaler
 
 LORIS_URL = "https://github.com/rootchang/LORIS.git"
 LORIS_COMMIT = "c608549fb81ef070e2d2c0f3f337db668d201a5a"
-DATA = sys.argv[1] if len(sys.argv) > 1 else "LORIS/02.Input/AllData.xlsx"
+PATHS = [a for a in sys.argv[1:] if not a.startswith("--")]
+DATA = PATHS[0] if PATHS else "LORIS/02.Input/AllData.xlsx"
+SLOW = next((a for a in sys.argv[1:] if a.startswith("--authors-random")), None)  # see the note at the top
+REPEATS = int(SLOW.split("=")[1]) if SLOW and "=" in SLOW else 200
+SAVED = Path(__file__).parent / "random_removal_authors.txt"
 
 
 def fetch_loris(data_file):
@@ -67,7 +78,7 @@ fetch_loris(DATA)
 check_setup(DATA)
 rng = np.random.default_rng(1)
 rng_paper = np.random.default_rng(2)  # separate random numbers for Steps 4 to 9, so Steps 1 to 3 print what they always did
-results_file = open("results.txt", "w")
+results_file = open(os.devnull if SLOW else "results.txt", "w")  # the slow run leaves results.txt alone
 
 
 def print(*args):
@@ -262,7 +273,8 @@ ax.set_ylim(len(rows) - 0.5, -0.5)
 ax.set_xlabel("AUC for response, with 95% interval (0.5 = guessing)")
 ax.spines[["top", "right"]].set_visible(False)
 ax.legend(frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.45, 1.0))
-fig.savefig("figure.png", dpi=200, bbox_inches="tight")
+if not SLOW:
+    fig.savefig("figure.png", dpi=200, bbox_inches="tight")
 
 # =====================================================================================
 # Steps 4 to 9 print the remaining numbers used in the paper. They use their own random
@@ -576,7 +588,7 @@ low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
 one_low, one_high = np.percentile(draws[:, 1], [2.5, 97.5])
 auc_strict = roc_auc_score(y_all, strict)
 print("Step 26. AUC on Vanguri when the 89 matching records and the training records of Step 25 are left out of training "
-      "(paired bootstrap, 10,000 resamples)")
+      "(paired bootstrap, 10,000 resamples) [replaced by Steps 31 to 33, which the paper uses]")
 print(f"  training records left out: {drop.sum()} ({match.any(axis=1).sum()} and {(extra.any(axis=1) & ~match.any(axis=1)).sum()}), "
       f"training records with every input used for the refit: {len(training_strict)}")
 print(f"  Vanguri records: {len(y_all)}, responders: {y_all.sum()}")
@@ -621,7 +633,8 @@ def averaged_model(d, splits=10000):
     return np.mean(coefs, axis=0) / np.mean(scales, axis=0)
 
 
-print("Step 28. The authors' procedure (10,000 splits, six inputs) with and without the 89 matching records")
+print("Step 28. The authors' procedure (10,000 splits, six inputs) with and without the 89 matching records"
+      " [intervals replaced by Step 32, which the paper uses]")
 print("  published weights (TMB, PD-L1, prior therapy, albumin, NLR): " + ", ".join(f"{w:.4f}" for w in WEIGHTS))
 v_six = v_all.assign(Age=v_all.Age.clip(upper=85))
 averaged = {}
@@ -729,4 +742,52 @@ for name, observed, left in [("the 89 matching records", auc_with - auc_without,
     low, high = np.percentile(changes, [2.5, 97.5])
     print(f"  {name} | {removed} | {observed:.3f} | {np.mean(changes):.3f} | {low:.3f} to {high:.3f} | {min(changes):.3f} | "
           f"{max(changes):.3f} | {int((np.array(changes) >= observed).sum())} of 1,000")
+
+# ---- Step 34. LORIS and the two-input model in the four test sets, to three decimals ----
+# The same records and scores as Step 2, with 10,000 paired resamples. The Vanguri row uses the same
+# random numbers as Step 24, so it prints the same interval.
+print("Step 34. AUC of LORIS and of TMB + PD-L1 to three decimals (paired bootstrap, 10,000 resamples)")
+print("  test set | records (responders) | LORIS | TMB + PD-L1 | difference (95% interval)")
+rng34 = np.random.default_rng(34)
+for name, d in cohorts.items():
+    d = ready(d)
+    y, scores = d.Response.values, [loris(d), two_markers(d)]
+    draws = resample(y, scores, n=10000, random=np.random.default_rng(24) if name.startswith("Vanguri") else rng34)
+    low, high = np.percentile(draws[:, 0] - draws[:, 1], [2.5, 97.5])
+    auc = [roc_auc_score(y, x) for x in scores]
+    print(f"  {name} | {len(y)} ({y.sum()}) | {auc[0]:.3f} | {auc[1]:.3f} | {auc[0] - auc[1]:+.3f} ({low:+.3f} to {high:+.3f})")
+
+# ---- Step 35. How often do two records of one cohort have the same share of genome altered? ----
+print("Step 35. Records above the 0.001 floor that share their share of genome altered with another record of the same cohort")
+print("  cohort | records above the floor | same value as another record | within 0.0002 of another record")
+for name, d in [("training", training), ("Vanguri", vanguri), ("MSK1", msk1)]:
+    x = d.FCNA[d.FCNA > 0.001].values
+    apart = np.abs(x[:, None] - x[None])
+    np.fill_diagonal(apart, 1)
+    print(f"  {name} | {len(x)} | {(apart.min(axis=1) < 1e-9).sum()} | {(apart.min(axis=1) <= 0.0002 + 1e-9).sum()}")
+
+# ---- Step 36. Random removal with the authors' procedure (slow, see the note at the top) ----
+if SLOW:
+    from joblib import Parallel, delayed
+    removed = len(complete_training) - len(ready(training[~match.any(axis=1)]))
+    rng36 = np.random.default_rng(36)
+    keeps = [rng36.permutation(len(complete_training))[removed:] for _ in range(REPEATS)]
+    weights = Parallel(n_jobs=-1)(delayed(averaged_model)(complete_training.iloc[keep]) for keep in keeps)
+    auc_all = roc_auc_score(y_all, averaged["with"])
+    observed = auc_all - roc_auc_score(y_all, averaged["without"])
+    changes = np.array([auc_all - roc_auc_score(y_all, v_six[SIX].values @ w) for w in weights])
+    low, high = np.percentile(changes, [2.5, 97.5])
+    SAVED.write_text("\n".join([
+        f"complete training records removed at random each time: {removed}, repeats: {REPEATS}",
+        f"observed change when the 89 matching records are removed: {observed:.3f}",
+        f"change after random removal: average {changes.mean():.3f}, middle 95% {low:.3f} to {high:.3f}, "
+        f"smallest {changes.min():.3f}, largest {changes.max():.3f}",
+        f"random changes at least as large as observed: {int((changes >= observed).sum())} of {REPEATS}"]) + "\n")
+print("Step 36. AUC change on Vanguri after removing complete training records at random, with the authors' procedure")
+if SAVED.exists():
+    print("  saved output of: python check.py LORIS/02.Input/AllData.xlsx --authors-random")
+    for line in SAVED.read_text().splitlines():
+        print("  " + line)
+else:
+    print("  not run yet. Run: python check.py LORIS/02.Input/AllData.xlsx --authors-random")
 results_file.close()

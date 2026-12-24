@@ -22,10 +22,10 @@ TMB and PD-L1 are already used in clinics. If five inputs are worth collecting, 
 
 | Test set | Patients (responders) | LORIS | TMB + PD-L1 | Difference (95% interval) |
 |---|---|---|---|---|
-| Shim | 144 (45) | 0.69 | 0.72 | -0.03 (-0.07 to 0.00) |
-| Ravi | 193 (75) | 0.76 | 0.74 | +0.01 (-0.02 to +0.04) |
-| MSK1 | 74 (14) | 0.66 | 0.63 | +0.02 (-0.04 to +0.10) |
-| Vanguri, not in training | 121 (34) | 0.70 | 0.72 | -0.01 (-0.07 to +0.04) |
+| Shim | 144 (45) | 0.692 | 0.725 | -0.032 (-0.066 to -0.001) |
+| Ravi | 193 (75) | 0.755 | 0.743 | +0.012 (-0.015 to +0.039) |
+| MSK1 | 74 (14) | 0.658 | 0.634 | +0.024 (-0.045 to +0.104) |
+| Vanguri, not in training | 121 (34) | 0.705 | 0.720 | -0.015 (-0.066 to +0.035) |
 
 **I found no clear gain from the three extra inputs.** In Shim, LORIS was borderline worse. Overall this agrees with the authors' own comparison (Extended Data Fig. 6d), where no difference was significant. They also report that the two-input model was worse at separating patients by survival, which I did not test.
 

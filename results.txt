@@ -194,7 +194,7 @@ Step 25. Main rule without the 0.001 floor: extra pairs of Vanguri and training 
   10 | 0.0000 and 0.0000 | 0.0 | 4.4 | 1 | yes
   11 | 0.0003 and 0.0003 | 0.9 | 3.8 | 0 | yes
   chance, 1,000 shuffles of TMB: 1.8 pairs on average (9 at most), 1.5 Vanguri records on average (5 at most)
-Step 26. AUC on Vanguri when the 89 matching records and the training records of Step 25 are left out of training (paired bootstrap, 10,000 resamples)
+Step 26. AUC on Vanguri when the 89 matching records and the training records of Step 25 are left out of training (paired bootstrap, 10,000 resamples) [replaced by Steps 31 to 33, which the paper uses]
   training records left out: 100 (89 and 11), training records with every input used for the refit: 235
   Vanguri records: 201, responders: 53
   AUC trained without them: 0.749 (95% interval 0.672 to 0.824)
@@ -210,7 +210,7 @@ Step 27. AUC on Vanguri records that match training, match MSK1 or match neither
   published formula | matching neither | 94 | 26 | 0.763 | 0.650 to 0.865
   five inputs, refitted without matching records | matching neither | 94 | 26 | 0.762 | 0.650 to 0.866
   TMB + PD-L1, refitted without matching records | matching neither | 94 | 26 | 0.753 | 0.644 to 0.850
-Step 28. The authors' procedure (10,000 splits, six inputs) with and without the 89 matching records
+Step 28. The authors' procedure (10,000 splits, six inputs) with and without the 89 matching records [intervals replaced by Step 32, which the paper uses]
   published weights (TMB, PD-L1, prior therapy, albumin, NLR): 0.0353, 0.0111, -0.3750, 0.2924, -0.0103
   trained with the matching records (324 records): weights 0.0353, 0.0111, -0.3750, 0.2924, -0.0103, age 0.0000
   trained without the matching records (243 records): weights 0.0280, 0.0075, -0.2472, 0.3029, -0.0136, age 0.0001
@@ -259,3 +259,20 @@ Step 33. AUC change on Vanguri after removing complete training records at rando
   removed | complete records removed | observed change | random removal: average | middle 95% | smallest | largest | random changes at least as large as observed
   the 89 matching records | 81 | 0.004 | 0.003 | -0.010 to 0.029 | -0.013 | 0.052 | 391 of 1,000
   the 89 and the second rule | 88 | 0.010 | 0.004 | -0.010 to 0.033 | -0.013 | 0.050 | 262 of 1,000
+Step 34. AUC of LORIS and of TMB + PD-L1 to three decimals (paired bootstrap, 10,000 resamples)
+  test set | records (responders) | LORIS | TMB + PD-L1 | difference (95% interval)
+  Shim | 144 (45) | 0.692 | 0.725 | -0.032 (-0.066 to -0.001)
+  Ravi | 193 (75) | 0.755 | 0.743 | +0.012 (-0.015 to +0.039)
+  MSK1 | 74 (14) | 0.658 | 0.634 | +0.024 (-0.045 to +0.104)
+  Vanguri, not in training | 121 (34) | 0.705 | 0.720 | -0.015 (-0.066 to +0.035)
+Step 35. Records above the 0.001 floor that share their share of genome altered with another record of the same cohort
+  cohort | records above the floor | same value as another record | within 0.0002 of another record
+  training | 493 | 88 | 198
+  Vanguri | 227 | 10 | 58
+  MSK1 | 114 | 0 | 20
+Step 36. AUC change on Vanguri after removing complete training records at random, with the authors' procedure
+  saved output of: python check.py LORIS/02.Input/AllData.xlsx --authors-random
+  complete training records removed at random each time: 81, repeats: 200
+  observed change when the 89 matching records are removed: 0.003
+  change after random removal: average 0.005, middle 95% -0.009 to 0.029, smallest -0.011, largest 0.050
+  random changes at least as large as observed: 97 of 200

@@ -26,6 +26,12 @@ Control cohorts: the main rule between Vanguri and records that are not lung can
 | MSK1, other cancer types | 325 | 1 of 246 | 1 of 325 |
 | MSK2 | 104 | 2 of 246 | 2 of 104 |
 
+Pooled over the three controls there are 5 matching pairs in 1370 control records. The same rate applied to the 538 training records gives 2.0 pairs.
+
+Note: under "Identical values", two values count as identical if they differ by less than 1e-9.
+
+Second rule, for training records at or below the 0.001 floor: the four values agree and ages are within 1 year. It matches 9 further pairs. Shuffling TMB 1,000 times gave 0.3 pairs on average and 3 at most.
+
 ## Table 2. Agreement of matched pairs on values not used for matching
 
 | Value | Rule | Vanguri and training pairs | Vanguri and MSK1 pairs |
@@ -63,5 +69,25 @@ Median with quartiles in brackets.
 | Sequencing panel IMPACT341 | 0 of 89 | 6 of 157 |
 | Sequencing panel IMPACT410 | 21 of 89 | 32 of 157 |
 | Sequencing panel IMPACT468 | 68 of 89 | 119 of 157 |
+| Albumin | 3.7 (3.4 to 4.1) | 3.8 (3.4 to 4.1) |
+| NLR | 4.8 (3.4 to 7.0) | 5.0 (3.6 to 7.6) |
+| Share of genome altered | 0.1299 (0.0514 to 0.3165) | 0.1261 (0.0123 to 0.3254) |
+| Drug code 0 | 83 of 89 | 151 of 157 |
+| Drug code 1 | 6 of 89 | 6 of 157 |
+| Histology code 1 | 65 of 89 | 120 of 157 |
+| Histology code 2 | 15 of 89 | 21 of 157 |
+| Histology code 3 | 9 of 89 | 16 of 157 |
+| Smoking status code 0 | 6 of 89 | 22 of 157 |
+| Smoking status code 1 | 83 of 89 | 135 of 157 |
+| Performance status code 0 | 13 of 89 | 15 of 157 |
+| Performance status code 1 | 67 of 89 | 126 of 157 |
+| Performance status code 2 | 9 of 89 | 15 of 157 |
+| Performance status code 3 | 0 of 89 | 1 of 157 |
 
 Note: the data file codes sex as 0 or 1 and does not say which is which. I inferred that code 0 is female. Table 1 of the LORIS paper gives 134 female and 112 male participants for Vanguri. The file has 134 records with code 0 and 112 with code 1.
+
+Note: the data file gives drug, histology, smoking status and performance status as number codes without a key. They are shown as codes.
+
+Note: the main rule cannot match a share of genome altered at or below 0.001. So the matching group is selected on that value by the rule.
+
+No statistical test was run on any characteristic.

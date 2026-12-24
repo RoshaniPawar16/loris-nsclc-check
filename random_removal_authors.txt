@@ -1,0 +1,4 @@
+complete training records removed at random each time: 81, repeats: 200
+observed change when the 89 matching records are removed: 0.003
+change after random removal: average 0.005, middle 95% -0.009 to 0.029, smallest -0.011, largest 0.050
+random changes at least as large as observed: 97 of 200

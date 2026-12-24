@@ -87,22 +87,25 @@ def auc_line(text: str) -> tuple[float, float, float]:
     return float(a), float(low), float(high)
 
 
-n15 = numbers(find(15, "records:"))
-rows2 = [("heading", f"Model refitted, all Vanguri records ({n15[0]} records, {n15[1]} responders)")]
-for name, label in [("with", "Trained with the matching records"), ("without", "Trained without the matching records")]:
-    rows2.append((label, *auc_line(find(15, f"AUC trained {name} matching records"))))
-for step, model, title in [
-        (16, "LORIS", "LORIS, published formula"),
-        (16, "TMB + PD-L1", "Two-input model (TMB + PD-L1), trained with the matching records"),
-        (18, "five inputs, refitted without matching records", "Five-input model, refitted without the matching records"),
-        (18, "TMB + PD-L1, refitted without matching records", "Two-input model, refitted without the matching records")]:
+n32 = numbers(find(32, "Vanguri records:"))
+rows2 = [("heading", f"Authors' procedure, all Vanguri records ({n32[0]} records, {n32[1]} responders)")]
+for start_text, label in [("all training records |", "Trained on all training records"),
+                          ("without the 89 matching records |", "Trained without the 89 matching records"),
+                          ("without the 89 and the 9 of the second rule |", "Trained without the 89 and the 9 of the second rule")]:
+    c = cells(32, start_text)
+    low, high = numbers(c[3])
+    rows2.append((label, float(c[2]), float(low), float(high), c[2]))
+for model, title in [("published formula", "LORIS, published formula"),
+                     ("five inputs, refitted without matching records", "Five-input model, refitted without the 89"),
+                     ("TMB + PD-L1, refitted without matching records", "Two-input model, refitted without the 89")]:
     rows2.append(("heading", title))
-    for group, label in [("matching", "Records matching training"), ("rest", "Records not matching training")]:
-        c = cells(step, f"{model} | {group} |")
+    for group, label in [("matching neither", "Records matching neither cohort"), ("matching training", "Records matching training"),
+                         ("matching MSK1", "Records matching MSK1")]:
+        c = cells(27, f"{model} | {group} |")
         low, high = numbers(c[5])
         rows2.append((f"{label} ({c[2]} records, {c[3]} responders)", float(c[4]), float(low), float(high), c[4]))
 
-fig, ax = plt.subplots(figsize=(5.2, 5.6))
+fig, ax = plt.subplots(figsize=(5.2, 6.4))
 ticks, labels = [], []
 for y, row in enumerate(rows2):
     if row[0] == "heading":
@@ -120,7 +123,7 @@ for y, row in enumerate(rows2):
 ax.axvline(0.5, color="#999999", linestyle=":", linewidth=1)
 ax.set_yticks(ticks, labels, fontsize=8.5)
 ax.set_ylim(len(rows2) - 0.4, -0.6)
-ax.set_xlim(0.45, 0.98)
+ax.set_xlim(0.35, 0.98)
 ax.set_xlabel("AUC for response, with 95% interval (0.5 = guessing)", fontsize=8.5, color=SOFT)
 ax.tick_params(axis="x", labelsize=8, colors=SOFT)
 ax.tick_params(axis="y", length=0)
@@ -150,6 +153,13 @@ out += ["", f"With a rounding allowance of 1e-9 on the genome tolerance, the mai
         "| Control | Records compared | Vanguri records with a match | Control records matched |", "|---|---|---|---|"]
 for start in ["Chowell, other cancer types", "MSK1, other cancer types", "MSK2 |"]:
     out.append("| " + " | ".join(cells(11, start)) + " |")
+pooled = numbers(find(29, "matching pairs:")) + numbers(find(29, "the same rate applied"))
+second = [numbers(find(31, start).split(":", 1)[1]) for start in ("pairs:", "chance, 1,000 shuffles of TMB")]
+out += ["", f"Pooled over the three controls there are {pooled[0]} matching pairs in {pooled[1]} control records. "
+        f"The same rate applied to the {pooled[2]} training records gives {pooled[3]} pairs.", "",
+        "Note: under \"Identical values\", two values count as identical if they differ by less than 1e-9.", "",
+        f"Second rule, for training records at or below the 0.001 floor: the four values agree and ages are within 1 year. "
+        f"It matches {second[0][0]} further pairs. Shuffling TMB 1,000 times gave {second[1][0]} pairs on average and {second[1][1]} at most."]
 
 out += ["", "## Table 2. Agreement of matched pairs on values not used for matching", "",
         "| Value | Rule | Vanguri and training pairs | Vanguri and MSK1 pairs |", "|---|---|---|---|"]
@@ -178,10 +188,19 @@ for start, label in [("records |", "Records"), ("responders |", "Responders"), (
                      ("sequencing panel IMPACT468 |", "Sequencing panel IMPACT468")]:
     c = cells(14, start)
     out.append(f"| {label} | {c[1]} | {c[2]} |")
+more = [line for line in steps[30] if line.count("|") == 2 and not line.startswith("characteristic")]
+for line in more:
+    c = [x.strip() for x in line.split("|")]
+    out.append(f"| {c[0][0].upper() + c[0][1:]} | {c[1]} | {c[2]} |")
 codes = numbers(find(14, "sex codes in all Vanguri records").split(":", 1)[1])
 out += ["", f"Note: the data file codes sex as 0 or 1 and does not say which is which. I inferred that code 0 is female. "
         f"Table 1 of the LORIS paper gives {codes[1]} female and {codes[3]} male participants for Vanguri. "
-        f"The file has {codes[1]} records with code 0 and {codes[3]} with code 1."]
+        f"The file has {codes[1]} records with code 0 and {codes[3]} with code 1.", "",
+        "Note: the data file gives drug, histology, smoking status and performance status as number codes without a key. "
+        "They are shown as codes.", "",
+        "Note: the main rule cannot match a share of genome altered at or below 0.001. "
+        "So the matching group is selected on that value by the rule.", "",
+        "No statistical test was run on any characteristic."]
 (OUT / "tables.md").write_text("\n".join(out) + "\n")
 
 # Copy the tables into the paper, replacing whatever sits between the two markers
