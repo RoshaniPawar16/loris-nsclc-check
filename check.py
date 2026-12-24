@@ -10,6 +10,7 @@ commit below. It stops if the LORIS folder is at any other commit.
 """
 import builtins
 import hashlib
+import inspect
 import platform
 import subprocess
 import sys
@@ -467,4 +468,36 @@ for sheet in ["Chowell_train", "Chowell_test", "MSK1", "MSK2", "Vanguri_NSCLC"]:
     in_order = list(d.SAMPLE_ID) == list(range(1, len(d) + 1))
     places = next(k for k in range(12) if np.allclose(d.FCNA.round(k), d.FCNA, rtol=0, atol=1e-12))
     print(f"  {sheet} | {len(d)} | {'yes' if in_order else 'no'} | {places}")
+
+# ---- Step 20. LORIS and the two-input model on the non-matching records, to three decimals ----
+# The same records and scores as the last row of Step 2, printed with one more decimal so that the
+# difference can be checked by hand. The interval of the difference is the one printed in Step 2.
+d = ready(vanguri[~in_training])
+auc_loris, auc_two = roc_auc_score(d.Response, loris(d)), roc_auc_score(d.Response, two_markers(d))
+print("Step 20. LORIS and TMB + PD-L1 on Vanguri records not matching training, to three decimals")
+print(f"  records: {len(d)}, responders: {d.Response.sum()}")
+print(f"  LORIS {auc_loris:.3f}, TMB + PD-L1 {auc_two:.3f}, difference (LORIS minus TMB + PD-L1) {auc_loris - auc_two:+.3f}")
+
+# ---- Step 21. Signed age differences in the Vanguri and MSK1 pairs ----
+signed = (v_msk1.Age - m_msk1.Age).round().astype(int).value_counts().sort_index()
+print("Step 21. Age in the Vanguri record minus age in the MSK1 record, in whole years (pairs at each)")
+print("  " + ", ".join(f"{years:+d} years: {n}" if years else f"0 years: {n}" for years, n in signed.items()))
+print(f"  Vanguri record older: {int(signed[signed.index > 0].sum())}, same age: {int(signed.get(0, 0))}, "
+      f"MSK1 record older: {int(signed[signed.index < 0].sum())}, pairs: {int(signed.sum())}")
+
+# ---- Step 22. The tolerances of the main rule as the code applies them ----
+coded = {k: p.default for k, p in inspect.signature(find_matches).parameters.items() if k in ("genome", "tmb", "albumin")}
+print("Step 22. Tolerances of the main rule as written in the code")
+print(f"  share of genome altered {coded['genome']}, TMB {coded['tmb']}, albumin {coded['albumin']}")
+print("  TMB and albumin are recorded to 1 decimal place at most in these sheets: "
+      + ", ".join(f"{sheet} {'yes' if all(np.allclose(x[c].dropna().round(1), x[c].dropna(), rtol=0, atol=1e-12) for c in ['TMB', 'Albumin']) else 'no'}"
+                  for sheet, x in [("training", training), ("Vanguri", vanguri), ("MSK1", msk1)]))
+
+# ---- Step 23. Records in the immunotherapy cohort sheets of the data file ----
+sheets = ["Chowell_train", "Chowell_test", "MSK1", "MSK2", "Kato_panCancer", "Shim_NSCLC", "Vanguri_NSCLC",
+          "Ravi_NSCLC", "Pradat_panCancer"]
+sizes = [len(pd.read_excel(DATA, sheet_name=sheet)) for sheet in sheets]
+print("Step 23. Records in each immunotherapy cohort sheet of the data file, all cancer types")
+print("  " + ", ".join(f"{sheet} {n}" for sheet, n in zip(sheets, sizes)))
+print(f"  sum over the {len(sheets)} sheets: {sum(sizes):,}")
 results_file.close()

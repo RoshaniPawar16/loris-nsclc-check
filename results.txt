@@ -160,3 +160,15 @@ Step 19. Record numbering and decimal places, per sheet of the data file
   MSK1 | 453 | yes | 4
   MSK2 | 104 | yes | 4
   Vanguri_NSCLC | 246 | yes | 4
+Step 20. LORIS and TMB + PD-L1 on Vanguri records not matching training, to three decimals
+  records: 121, responders: 34
+  LORIS 0.705, TMB + PD-L1 0.720, difference (LORIS minus TMB + PD-L1) -0.015
+Step 21. Age in the Vanguri record minus age in the MSK1 record, in whole years (pairs at each)
+  -2 years: 9, -1 years: 7, 0 years: 8, +1 years: 1, +2 years: 6, +11 years: 1
+  Vanguri record older: 8, same age: 8, MSK1 record older: 16, pairs: 32
+Step 22. Tolerances of the main rule as written in the code
+  share of genome altered 0.0002, TMB 0.051, albumin 0.101
+  TMB and albumin are recorded to 1 decimal place at most in these sheets: training yes, Vanguri yes, MSK1 yes
+Step 23. Records in each immunotherapy cohort sheet of the data file, all cancer types
+  Chowell_train 964, Chowell_test 515, MSK1 453, MSK2 104, Kato_panCancer 35, Shim_NSCLC 198, Vanguri_NSCLC 246, Ravi_NSCLC 309, Pradat_panCancer 57
+  sum over the 9 sheets: 2,881
