@@ -1,0 +1,83 @@
+Step 1. Vanguri records matching training: 89 of 246
+  expected by chance: 1.1 on average, 5 at most in 1,000 tries
+  age within a year: 88 of 89
+  survival within half a month: 55 of 56
+  MSK1 matching training: 0, Vanguri matching MSK1: 32
+  AUC on Vanguri, trained with shared records: 0.765 (n = 324)
+  AUC on Vanguri, trained without shared records: 0.761 (n = 243)
+  AUC on Vanguri, published formula: 0.768 (paper: 0.77)
+Vanguri, in training: LORIS 0.85, TMB + PD-L1 0.86 (n = 80)
+Vanguri, not in training: LORIS 0.70, TMB + PD-L1 0.72 (n = 121)
+Step 2. AUC with 95% interval
+  Shim | 144 (45) | 0.69 | 0.72 | -0.03 (-0.07 to -0.00)
+  Ravi | 193 (75) | 0.76 | 0.74 | +0.01 (-0.02 to +0.04)
+  MSK1 | 74 (14) | 0.66 | 0.63 | +0.02 (-0.04 to +0.10)
+  Vanguri, not in training | 121 (34) | 0.70 | 0.72 | -0.01 (-0.07 to +0.04)
+Step 3. AUC lost when one input is shuffled (average of 200 shuffles)
+  Shim | 0.08 | 0.12 | -0.00 | -0.02 | 0.00
+  Ravi | 0.11 | 0.10 | 0.03 | not measured | not measured
+  MSK1 | 0.04 | 0.07 | 0.03 | 0.00 | -0.00
+  Vanguri, not in training | 0.06 | 0.16 | 0.01 | 0.00 | 0.00
+Step 4. Lung cancer records in each cohort
+  training (Chowell_train + Chowell_test): 538, with every input recorded: 324
+  Vanguri: 246, with every input recorded: 201
+  MSK1: 128, with every input recorded: 74
+  Shim: 198, with every input recorded: 144
+  Ravi: 309, with every input recorded: 193
+  training records matched by a Vanguri record: 89
+  Vanguri records with more than one matching training record: 0, training records with more than one matching Vanguri record: 0
+  share of genome altered at or below 0.001, so not matchable: Vanguri 19, training 45, MSK1 14
+Step 5. Vanguri records matching training under other tolerances (chance: 1,000 shuffles of share of genome altered)
+  rule | genome altered within | TMB within | albumin within | matches | chance average | chance most
+  main rule | 0.0002 | 0.05 | 0.1 | 89 | 1.1 | 5
+  identical | 0 | 0 | 0 | 88 | 0.4 | 4
+  half | 0.0001 | 0.025 | 0.05 | 88 | 0.6 | 4
+  doubled | 0.0004 | 0.1 | 0.2 | 92 | 3.0 | 9
+  five times wider | 0.001 | 0.25 | 0.5 | 96 | 12.0 | 26
+  main rule without albumin | 0.0002 | 0.05 | not used | 91 | 3.8 | 10
+Step 6. AUC change on Vanguri when the matching records are left out of training (2,000 resamples of the test records)
+  records: 201, responders: 53
+  AUC trained with matching records: 0.765, without: 0.761
+  change (with minus without): 0.004 (95% interval -0.010 to 0.019)
+Step 7. AUC on Vanguri records that match training and on the rest (2,000 resamples each)
+  matching records: 80, responders: 19
+  rest records: 121, responders: 34
+  LORIS | matching | 0.85 | 0.75 to 0.93
+  LORIS | rest | 0.70 | 0.60 to 0.80
+  LORIS | gap (matching minus rest) | 0.15 | 0.01 to 0.29
+  TMB + PD-L1 | matching | 0.86 | 0.76 to 0.93
+  TMB + PD-L1 | rest | 0.72 | 0.62 to 0.81
+  TMB + PD-L1 | gap (matching minus rest) | 0.14 | 0.01 to 0.26
+Step 8. Vanguri records used in the comparison with TMB + PD-L1
+  all Vanguri records: 246
+  removed because they match a training record: 89, leaving 157
+  removed because PD-L1 is not recorded: 36, leaving 121
+  removed because any other input or the response is not recorded: 0
+  of the 89 matching records, PD-L1 is not recorded in 9, leaving 80
+Step 9. Agreement on values not used for matching
+  pairs | field | rule | agree | disagree
+  Vanguri and training | age | within 1 year | agree 88 of 89 | disagree 1
+  Vanguri and training | survival | within half a month, pairs with both recorded | agree 55 of 56 | disagree 1
+  Vanguri and training | drug | same drug class | agree 89 of 89 | disagree 0
+  Vanguri and training | response | same | agree 84 of 89 | disagree 5
+    of these, Vanguri responder and other record non-responder: 2, the reverse: 3
+  Vanguri and training | prior therapy | same | agree 78 of 89 | disagree 11
+    of these, Vanguri no prior therapy and other record prior therapy: 11, the reverse: 0
+  Vanguri and training | PD-L1 | same value, pairs with both recorded | agree 51 of 73 | disagree 22
+    PD-L1 recorded in Vanguri only: 7, in the other record only: 8, in neither: 1
+  Vanguri and training | NLR | within 0.05 | agree 3 of 89 | disagree 86
+  Vanguri records matching MSK1: 32 of 246, MSK1 records matched: 32 of 128
+  Vanguri records with more than one matching MSK1 record: 0
+  Vanguri and MSK1 | age | within 1 year | agree 16 of 32 | disagree 16
+  Vanguri and MSK1 | survival | within half a month, pairs with both recorded | agree 23 of 25 | disagree 2
+  Vanguri and MSK1 | drug | same drug class | agree 32 of 32 | disagree 0
+  Vanguri and MSK1 | response | same | agree 30 of 32 | disagree 2
+    of these, Vanguri responder and other record non-responder: 2, the reverse: 0
+  Vanguri and MSK1 | prior therapy | same | agree 28 of 32 | disagree 4
+    of these, Vanguri no prior therapy and other record prior therapy: 4, the reverse: 0
+  Vanguri and MSK1 | PD-L1 | same value, pairs with both recorded | agree 18 of 25 | disagree 7
+    PD-L1 recorded in Vanguri only: 2, in the other record only: 3, in neither: 2
+  Vanguri and MSK1 | NLR | within 0.05 | agree 0 of 32 | disagree 32
+  Vanguri records matching training or MSK1: 121 of 246
+  Vanguri records matching both: 0
+  Vanguri records matching neither: 125, of which with every input recorded: 94
